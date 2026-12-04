@@ -131,7 +131,7 @@ export async function generateSlugStaticParams(lang: SiteLang = 'zh') {
 
   if (lang === 'en') {
     for (const row of allPosts) {
-      if (row.type?.[0] === 'Page' && row.slug) {
+      if (row.type?.[0] === 'Page' && row.slug === 'about') {
         slugs.add(row.slug)
       }
     }

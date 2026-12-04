@@ -24,17 +24,22 @@ async function fetchAllPosts(includePages: boolean, {
   return client.listAllPosts({ kind: includePages ? 'all' : 'post' })
 }
 
-const getCachedPostsOnly = unstable_cache(
-  async () => fetchAllPosts(false),
-  ['atrium-blog-posts-only'],
-  { revalidate: POSTS_CACHE_REVALIDATE_SECONDS, tags: ['atrium-blog-posts', 'atrium-blog-feed'] }
-)
+let inFlightPostsAndPages: Promise<PostData[]> | null = null
 
-const getCachedPostsAndPages = unstable_cache(
+const getCachedPostsAndPagesRaw = unstable_cache(
   async () => fetchAllPosts(true),
   ['atrium-blog-posts-and-pages'],
   { revalidate: POSTS_CACHE_REVALIDATE_SECONDS, tags: ['atrium-blog-posts', 'atrium-blog-feed'] }
 )
+
+async function getCachedPostsAndPages(): Promise<PostData[]> {
+  if (!inFlightPostsAndPages) {
+    inFlightPostsAndPages = getCachedPostsAndPagesRaw().finally(() => {
+      inFlightPostsAndPages = null
+    })
+  }
+  return inFlightPostsAndPages
+}
 
 /**
  * @param includePages - false: posts only / true: include pages
@@ -44,10 +49,11 @@ export async function getAllPosts({
   includePages = false,
   lang = 'zh'
 }: GetAllPostsOptions): Promise<PostData[]> {
-  const posts = includePages
-    ? await getCachedPostsAndPages()
-    : await getCachedPostsOnly()
-  return filterPostsByLang(posts, lang)
+  const allPosts = await getCachedPostsAndPages()
+  const kindFiltered = includePages
+    ? allPosts
+    : allPosts.filter(post => post?.type?.[0] === 'Post')
+  return filterPostsByLang(kindFiltered, lang)
 }
 
 export async function getAllPostsWithDependencies(

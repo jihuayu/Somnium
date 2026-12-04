@@ -14,6 +14,9 @@ const markdownAccept = {
 const HTML_PAGE_SOURCE = '/((?!api/|_next/|\\.well-known/|feed$|en/feed$|.*\\.[^/]*$).*)'
 
 const nextConfig: NextConfig = {
+  experimental: {
+    staticGenerationMaxConcurrency: 1
+  },
   typescript: {
     tsconfigPath: './tsconfig.build.json'
   },
