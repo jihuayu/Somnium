@@ -1,4 +1,5 @@
 import cn from 'classnames'
+import Link from 'next/link'
 import {
   ARTICLE_CONTENT_MAX_WIDTH_CLASS,
   ARTICLE_TOC_LEFT,
@@ -7,6 +8,7 @@ import {
   ARTICLE_TOC_WIDTH_PX,
   ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS
 } from '@/consts'
+import { getDictionary, type SiteLang } from '@/lib/i18n'
 import { config } from '@/lib/server/config'
 import { formatDate } from '@/lib/formatDate'
 import TagItem from '@/components/TagItem'
@@ -18,6 +20,14 @@ import type { PostData } from '@/lib/notion/filterPublishedPosts'
 import type { LinkPreviewMap } from '@/lib/link-preview/types'
 import type { PageLinkMap } from '@/lib/notion/pageLinkMap'
 
+export interface UntranslatedFallbackBanner {
+  message: string
+  originalHref: string
+  originalLabel: string
+  homeHref: string
+  homeLabel: string
+}
+
 interface PostProps {
   post: PostData
   document: NotionDocument
@@ -25,6 +35,8 @@ interface PostProps {
   linkPreviewMap?: LinkPreviewMap
   pageLinkMap?: PageLinkMap
   pagePreviewMap?: PagePreviewMap
+  lang?: SiteLang
+  untranslatedFallback?: UntranslatedFallbackBanner | null
 }
 
 export function getPostFormatClassNames(post: Pick<PostData, 'formats'>): string[] {
@@ -36,13 +48,53 @@ export function getPostFormatClassNames(post: Pick<PostData, 'formats'>): string
 }
 
 export default function Post(props: PostProps) {
-  const { post, document, fullWidth = false, linkPreviewMap = {}, pageLinkMap = {}, pagePreviewMap = {} } = props
+  const {
+    post,
+    document,
+    fullWidth = false,
+    linkPreviewMap = {},
+    pageLinkMap = {},
+    pagePreviewMap = {},
+    lang = 'zh',
+    untranslatedFallback = null
+  } = props
+  const dict = getDictionary(lang)
+  const author = lang === 'en' ? dict.site.author : (config.author || dict.site.author)
+  const localeCode = lang === 'en' ? dict.localeCode : (config.lang || dict.localeCode)
+  const basePath = config.path || ''
   const contentWidthClass = fullWidth ? ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS : ARTICLE_CONTENT_MAX_WIDTH_CLASS
   const isPage = post.type[0] === 'Page'
   const hasTitle = typeof post.title === 'string' && post.title.trim().length > 0
 
   return (
     <article className={cn('flex flex-col items-center', getPostFormatClassNames(post))}>
+      {untranslatedFallback && (
+        <div
+          role="note"
+          className={cn(
+            'w-full mb-5 px-4',
+            contentWidthClass
+          )}
+        >
+          <div className="rounded-md border border-stone-200 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-900/60 px-3.5 py-2.5 text-sm text-stone-600 dark:text-stone-300 flex flex-wrap items-center justify-between gap-2">
+            <span>{untranslatedFallback.message}</span>
+            <span className="flex items-center gap-3 text-xs font-medium">
+              <Link
+                href={untranslatedFallback.originalHref}
+                className="underline underline-offset-2 text-stone-700 hover:text-stone-900 dark:text-stone-300 dark:hover:text-stone-100"
+              >
+                {untranslatedFallback.originalLabel}
+              </Link>
+              <Link
+                href={untranslatedFallback.homeHref}
+                className="underline underline-offset-2 text-stone-700 hover:text-stone-900 dark:text-stone-300 dark:hover:text-stone-100"
+              >
+                {untranslatedFallback.homeLabel}
+              </Link>
+            </span>
+          </div>
+        </div>
+      )}
       {hasTitle && (
         <h1 className={cn(
           'w-full font-serif font-semibold text-[2rem] leading-tight tracking-[-0.025em] text-stone-900 dark:text-stone-100',
@@ -60,17 +112,17 @@ export default function Post(props: PostProps) {
         )}>
           <div className="flex mb-4">
             <a href={config.socialLink || '#'} className="flex hover:text-stone-700 dark:hover:text-stone-300 transition-colors duration-150 ease-out">
-              <p className="ml-2 md:block">{config.author}</p>
+              <p className="ml-2 md:block">{author}</p>
             </a>
             <span className="block">&nbsp;/&nbsp;</span>
           </div>
           <div className="mr-2 mb-4 md:ml-0">
-            {formatDate(post.date, config.lang, config.timezone)}
+            {formatDate(post.date, localeCode, config.timezone)}
           </div>
           {post.tags && (
             <div className="flex flex-nowrap max-w-full overflow-x-auto article-tags">
               {post.tags.map(tag => (
-                <TagItem key={tag} tag={tag} />
+                <TagItem key={tag} tag={tag} lang={lang} basePath={basePath} />
               ))}
             </div>
           )}
@@ -78,7 +130,13 @@ export default function Post(props: PostProps) {
       )}
       <div className={cn('self-stretch relative', isPage ? hasTitle && 'mt-4 md:mt-6' : '-mt-4')}>
         <div className={`mx-auto w-full ${contentWidthClass} px-4`}>
-          <NotionRenderer document={document} linkPreviewMap={linkPreviewMap} pageLinkMap={pageLinkMap} pagePreviewMap={pagePreviewMap} />
+          <NotionRenderer
+            document={document}
+            linkPreviewMap={linkPreviewMap}
+            pageLinkMap={pageLinkMap}
+            pagePreviewMap={pagePreviewMap}
+            lang={lang}
+          />
         </div>
         {!fullWidth && (
           <div

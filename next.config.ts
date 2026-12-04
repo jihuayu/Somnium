@@ -11,7 +11,7 @@ const markdownAccept = {
 
 // HTML page paths: everything except API routes, Next internals, well-known
 // endpoints, the feed and static files with an extension.
-const HTML_PAGE_SOURCE = '/((?!api/|_next/|\\.well-known/|feed$|.*\\.[^/]*$).*)'
+const HTML_PAGE_SOURCE = '/((?!api/|_next/|\\.well-known/|feed$|en/feed$|.*\\.[^/]*$).*)'
 
 const nextConfig: NextConfig = {
   typescript: {
@@ -75,9 +75,19 @@ const nextConfig: NextConfig = {
           destination: '/.well-known/home.md'
         },
         {
+          source: '/en',
+          has: [markdownAccept],
+          destination: '/.well-known/home.md/en'
+        },
+        {
           source: '/page/:path*',
           has: [markdownAccept],
           destination: '/.well-known/home.md/page/:path*'
+        },
+        {
+          source: '/en/page/:path*',
+          has: [markdownAccept],
+          destination: '/.well-known/home.md/en/page/:path*'
         },
         {
           source: '/tag/:path*',
@@ -85,12 +95,27 @@ const nextConfig: NextConfig = {
           destination: '/.well-known/home.md/tag/:path*'
         },
         {
+          source: '/en/tag/:path*',
+          has: [markdownAccept],
+          destination: '/.well-known/home.md/en/tag/:path*'
+        },
+        {
           source: '/search',
           has: [markdownAccept],
           destination: '/.well-known/home.md/search'
         },
         {
-          source: '/:slug((?!api|feed|docs|_next|.*\\..*).*)',
+          source: '/en/search',
+          has: [markdownAccept],
+          destination: '/.well-known/home.md/en/search'
+        },
+        {
+          source: '/en/:slug((?!api|feed|docs|_next|.*\\..*).*)',
+          has: [markdownAccept],
+          destination: '/.well-known/home.md/en/:slug'
+        },
+        {
+          source: '/:slug((?!api|feed|en|docs|_next|.*\\..*).*)',
           has: [markdownAccept],
           destination: '/.well-known/home.md/:slug'
         }

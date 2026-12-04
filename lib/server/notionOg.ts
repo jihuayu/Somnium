@@ -1,4 +1,5 @@
 import cjk from '@/lib/cjk'
+import type { SiteLang } from '@/lib/i18n'
 import { normalizeNotionUuid } from '@jihuayu/notion-data'
 import { getAtriumBlogClient, isAtriumBlogNotFoundError, type AtriumPageOgData } from '@/lib/server/atriumBlog'
 import { unstable_cache } from 'next/cache'
@@ -12,6 +13,7 @@ const OG_COVER_FETCH_TIMEOUT_MS = 5000
 const GOOGLE_FONTS_USER_AGENT =
   'Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_6_8; de-at) AppleWebKit/533.21.1 (KHTML, like Gecko) Version/5.0.5 Safari/533.21.1'
 const SUPPORTED_OG_FONT_FORMATS = new Set(['opentype', 'truetype', 'woff'])
+const CJK_CHAR_REGEX = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/u
 
 interface OgFontDescriptor {
   name: string
@@ -26,7 +28,11 @@ const getCachedOgPage = unstable_cache(
   { revalidate: ATRIUM_OG_PAGE_CACHE_REVALIDATE_SECONDS, tags: ['atrium-blog-posts', 'atrium-blog-og'] }
 )
 
-function resolveOgFontFamily(): string {
+function resolveOgFontFamily(lang: SiteLang = 'zh', text = ''): string {
+  if (lang === 'en' && !CJK_CHAR_REGEX.test(text)) {
+    return 'IBM Plex Sans'
+  }
+
   const cjkVariant = cjk(config)
   switch (cjkVariant) {
     case 'SC':
@@ -154,10 +160,10 @@ export async function getPublishedPageOgData(
   }
 }
 
-export async function loadOgFonts(parts: string[]): Promise<OgFontDescriptor[]> {
-  const family = resolveOgFontFamily()
+export async function loadOgFonts(parts: string[], lang: SiteLang = 'zh'): Promise<OgFontDescriptor[]> {
   const text = buildFontSubsetText(parts)
   if (!text) return []
+  const family = resolveOgFontFamily(lang, text)
 
   const [regularBase64, boldBase64] = await Promise.all([
     getCachedFontBase64(family, text, 400),

@@ -7,11 +7,18 @@ const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : use
 interface HeaderBehaviorProps {
   useSticky: boolean
   fullWidth?: boolean
+  htmlLang?: string
 }
 
 const WIDTH_STORAGE_KEY = 'notion-header-fullwidth'
 
-export default function HeaderBehavior({ useSticky, fullWidth = false }: HeaderBehaviorProps) {
+export default function HeaderBehavior({ useSticky, fullWidth = false, htmlLang }: HeaderBehaviorProps) {
+  useIsoLayoutEffect(() => {
+    if (htmlLang && document.documentElement.lang !== htmlLang) {
+      document.documentElement.lang = htmlLang
+    }
+  }, [htmlLang])
+
   useIsoLayoutEffect(() => {
     const navEl = document.getElementById('sticky-nav')
     const sentinelEl = document.getElementById('header-sentinel')

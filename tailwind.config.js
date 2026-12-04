@@ -8,16 +8,17 @@ const config = jiti(path.resolve(__dirname, 'config/blog.config.ts'))
 
 const FONTS_SANS = [
   'var(--font-ibm-plex-sans)',
+  'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont',
+  'Segoe UI', 'Roboto', '"Helvetica Neue"', 'Helvetica', 'Arial',
   '"PingFang SC"', '"Microsoft YaHei"', '"Hiragino Sans GB"', '"Noto Sans CJK SC"',
-  '"Source Han Sans SC"', '"Source Han Sans CN"', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont',
-  'Segoe UI', 'Roboto', '"Noto Sans"', '"Helvetica Neue"', 'Helvetica', '"Nimbus Sans L"',
-  'Arial', '"Liberation Sans"', '"Wenquanyi Micro Hei"',
+  '"Source Han Sans SC"', '"Source Han Sans CN"', '"Noto Sans"', '"Nimbus Sans L"',
+  '"Liberation Sans"', '"Wenquanyi Micro Hei"',
   '"WenQuanYi Zen Hei"', '"ST Heiti"', 'SimHei', '"WenQuanYi Zen Hei Sharp"', 'sans-serif'
 ]
 const FONTS_SERIF = [
-  'var(--font-source-serif-4)', 'var(--font-noto-serif-sc)',
+  'var(--font-source-serif-4)', '"Source Serif 4"', 'var(--font-noto-serif-sc)',
   '"Source Serif"', 'ui-serif', 'Georgia', '"Nimbus Roman No9 L"', '"Songti SC"',
-  '"Noto Serif CJK SC"', '"Source Han Serif SC"', '"Source Han Serif CN"', 'STSong',
+  '"Noto Serif SC"', '"Noto Serif CJK SC"', '"Source Han Serif SC"', '"Source Han Serif CN"', 'STSong',
   '"AR PL New Sung"', '"AR PL SungtiL GB"', 'NSimSun', 'SimSun', '"TW-Sung"',
   '"WenQuanYi Bitmap Song"', '"AR PL UMing CN"', '"AR PL UMing HK"', '"AR PL UMing TW"',
   '"AR PL UMing TW MBE"', 'PMingLiU', 'MingLiU', 'serif'
@@ -30,6 +31,7 @@ module.exports = {
     './pages/**/*.{js,ts,jsx,tsx}',
     './components/**/*.{js,ts,jsx,tsx}',
     './layouts/**/*.{js,ts,jsx,tsx}',
+    './lib/**/*.{js,ts,jsx,tsx}',
     './packages/notion-react/.storybook/**/*.{js,ts,jsx,tsx,mdx}',
     './packages/notion-react/stories/**/*.{js,ts,jsx,tsx,mdx}',
     './packages/notion-react/src/**/*.{js,ts,jsx,tsx}',

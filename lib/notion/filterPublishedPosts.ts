@@ -1,4 +1,8 @@
+import { normalizeSiteLang, type SiteLang } from '@/lib/i18n'
+
 export type PostFormat = 'wide' | 'codeHeavy'
+export type PostLang = SiteLang
+export type PostLangFilter = PostLang | 'all'
 
 export interface PostData {
   id: string
@@ -11,6 +15,7 @@ export interface PostData {
   formats: PostFormat[]
   fullWidth: boolean
   date: number
+  lang?: PostLang
 }
 
 function normalizeSingleSelect(value: unknown): string | null {
@@ -19,12 +24,31 @@ function normalizeSingleSelect(value: unknown): string | null {
   return null
 }
 
-export default function filterPublishedPosts({ posts, includePages }: {
+export function normalizePostLang(value: unknown): PostLang {
+  return normalizeSiteLang(value)
+}
+
+export function filterPostsByLang<T extends { lang?: unknown }>(
+  posts: T[],
+  lang: PostLangFilter = 'zh'
+): T[] {
+  if (!Array.isArray(posts) || !posts.length) return []
+  if (lang === 'all') return posts.slice()
+  const targetLang = normalizePostLang(lang)
+  return posts.filter(post => normalizePostLang(post?.lang) === targetLang)
+}
+
+export default function filterPublishedPosts({
+  posts,
+  includePages,
+  lang = 'all'
+}: {
   posts: PostData[]
   includePages: boolean
+  lang?: PostLangFilter
 }): PostData[] {
   if (!posts || !posts.length) return []
-  return posts
+  const published = posts
     .filter(post => {
       const postType = normalizeSingleSelect(post?.type)
       return includePages
@@ -40,4 +64,6 @@ export default function filterPublishedPosts({ posts, includePages }: {
         Number(post.date) <= Date.now()
       )
     })
+
+  return filterPostsByLang(published, lang)
 }

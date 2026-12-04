@@ -1,6 +1,6 @@
 import 'server-only'
 import type { NotionDocument } from '@jihuayu/notion-type'
-import type { PostData } from '@/lib/notion/filterPublishedPosts'
+import { normalizePostLang, type PostData } from '@/lib/notion/filterPublishedPosts'
 
 const DEFAULT_PAGE_SIZE = 100
 const DEFAULT_MAX_TRAVERSAL_ATTEMPTS = 2
@@ -135,6 +135,15 @@ function assertPostData(value: unknown, label: string): asserts value is PostDat
 
   if (typeof value.date !== 'number' || !Number.isFinite(value.date)) {
     throw new AtriumBlogResponseError(`Invalid Atrium Blog ${label}: invalid date`)
+  }
+
+  if (value.lang !== undefined && value.lang !== null) {
+    const validString = typeof value.lang === 'string'
+    const validArray = Array.isArray(value.lang) && value.lang.every(item => typeof item === 'string')
+    if (!validString && !validArray) {
+      throw new AtriumBlogResponseError(`Invalid Atrium Blog ${label}.lang`)
+    }
+    value.lang = normalizePostLang(value.lang)
   }
 }
 

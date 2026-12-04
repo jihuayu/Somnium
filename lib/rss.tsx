@@ -1,4 +1,5 @@
 import { unstable_cache } from 'next/cache'
+import { buildLangBasePath, getDictionary, type SiteLang } from '@/lib/i18n'
 import { config } from '@/lib/server/config'
 import { ONE_DAY_SECONDS } from '@/lib/server/cache'
 import { getAllPosts } from '@/lib/notion/getAllPosts'
@@ -11,23 +12,31 @@ import type { PostData } from '@/lib/notion/filterPublishedPosts'
 const FEED_POST_BLOCKS_CACHE_SECONDS = ONE_DAY_SECONDS
 const FEED_RENDER_CONCURRENCY = 4
 
+export interface GenerateRssOptions {
+  lang?: SiteLang
+}
+
 function trimSlashes(value: string): string {
   return value.replace(/^\/+|\/+$/g, '')
 }
 
-function resolveSiteUrl(siteOrigin?: string): string {
+function resolveRootSiteUrl(siteOrigin?: string): string {
   const input = (siteOrigin || config.link || '').trim()
   const fallback = 'https://example.com'
   const normalized = input || fallback
 
   try {
     const url = new URL(normalized)
-    const root = url.origin.replace(/\/+$/g, '')
-    const basePath = trimSlashes(config.path || '')
-    return basePath ? `${root}/${basePath}` : root
+    return url.origin.replace(/\/+$/g, '')
   } catch {
     return fallback
   }
+}
+
+function resolveSiteUrl(siteOrigin?: string, lang: SiteLang = 'zh'): string {
+  const root = resolveRootSiteUrl(siteOrigin)
+  const basePath = trimSlashes(buildLangBasePath(lang, config.path || ''))
+  return basePath ? `${root}/${basePath}` : root
 }
 
 function buildUrl(baseUrl: string, path?: string): string {
@@ -43,11 +52,12 @@ const getCachedFeedDocument = unstable_cache(
 )
 
 const getCachedFeedPageLinkMap = unstable_cache(
-  async () => {
-    const allPosts = await getAllPosts({ includePages: true })
-    return buildPageLinkMap(allPosts, config.path || '')
+  async (lang: SiteLang) => {
+    const allPosts = await getAllPosts({ includePages: true, lang })
+    const basePath = buildLangBasePath(lang, config.path || '')
+    return buildPageLinkMap(allPosts, basePath)
   },
-  ['atrium-blog-feed-page-link-map-v1'],
+  ['atrium-blog-feed-page-link-map-v2'],
   { revalidate: FEED_POST_BLOCKS_CACHE_SECONDS, tags: ['atrium-blog-feed', 'page-link-map'] }
 )
 
@@ -74,10 +84,21 @@ const createFeedContent = async (post: PostData, pageLinkMap: PageLinkMap): Prom
   }
 }
 
-export async function generateRss(posts: PostData[], siteOrigin?: string): Promise<string> {
+export async function generateRss(
+  posts: PostData[],
+  siteOrigin?: string,
+  { lang = 'zh' }: GenerateRssOptions = {}
+): Promise<string> {
   const year = new Date().getFullYear()
-  const siteUrl = resolveSiteUrl(siteOrigin)
-  const pageLinkMap = await getCachedFeedPageLinkMap()
+  const dict = getDictionary(lang)
+  const rootOrigin = resolveRootSiteUrl(siteOrigin)
+  const siteUrl = resolveSiteUrl(siteOrigin, lang)
+  const siteTitle = lang === 'en' ? dict.site.title : (config.title || dict.site.title)
+  const siteDescription = lang === 'en' ? dict.site.description : (config.description || dict.site.description)
+  const siteAuthor = lang === 'en' ? dict.site.author : (config.author || dict.site.author)
+  const siteLanguage = lang === 'en' ? dict.localeCode : (config.lang || dict.localeCode)
+
+  const pageLinkMap = await getCachedFeedPageLinkMap(lang)
   const items = await mapWithConcurrency(posts, FEED_RENDER_CONCURRENCY, async (post) => {
     const postUrl = buildUrl(siteUrl, post.slug)
     let content = fallbackFeedContent(post)
@@ -96,7 +117,7 @@ export async function generateRss(posts: PostData[], siteOrigin?: string): Promi
       content: content.html,
       date: new Date(post.date),
       author: [{
-        name: config.author,
+        name: siteAuthor,
         email: config.email,
         link: siteUrl
       }]
@@ -104,14 +125,14 @@ export async function generateRss(posts: PostData[], siteOrigin?: string): Promi
   })
 
   return rssAdapter.feed.adapt({
-    title: config.title,
-    description: config.description,
+    title: siteTitle,
+    description: siteDescription,
     siteUrl,
-    language: config.lang,
-    favicon: buildUrl(siteUrl, 'favicon.svg'),
-    copyright: `All rights reserved ${year}, ${config.author}`,
+    language: siteLanguage,
+    favicon: buildUrl(rootOrigin, 'favicon.svg'),
+    copyright: `All rights reserved ${year}, ${siteAuthor}`,
     author: {
-      name: config.author,
+      name: siteAuthor,
       email: config.email,
       link: siteUrl
     },

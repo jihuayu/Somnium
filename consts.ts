@@ -20,14 +20,18 @@ export const FONTS_SANS = [
   'sans-serif'
 ]
 
-// Notion-like serif stack.
+// Notion-like serif stack with Source Serif 4 prioritized ahead of Noto Serif SC.
 export const FONTS_SERIF = [
+  'var(--font-source-serif-4)',
+  '"Source Serif 4"',
+  'var(--font-noto-serif-sc)',
   '"Source Serif"',
   '"Lyon-Text"',
   'ui-serif',
   'Georgia',
   '"Times New Roman"',
   '"Songti SC"',
+  '"Noto Serif SC"',
   '"Noto Serif CJK SC"',
   '"Source Han Serif SC"',
   'serif'
@@ -46,6 +50,23 @@ export const FONTS_MISANS = [
   '-apple-system',
   '"Segoe UI"',
   'Arial',
+  'sans-serif'
+]
+
+// English reading stack prioritizing Latin fonts ahead of CJK fallbacks.
+export const FONTS_EN_SANS = [
+  'var(--font-ibm-plex-sans)',
+  'ui-sans-serif',
+  'system-ui',
+  '-apple-system',
+  'BlinkMacSystemFont',
+  '"Segoe UI"',
+  'Helvetica',
+  'Arial',
+  '"PingFang SC"',
+  '"Microsoft YaHei"',
+  '"Noto Sans CJK SC"',
+  '"Source Han Sans SC"',
   'sans-serif'
 ]
 

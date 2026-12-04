@@ -145,12 +145,22 @@ function buildSiteRevalidationPaths(): string[] {
     sitePath('api/og/notion'),
     sitePath('[slug]'),
     sitePath('page/[page]'),
-    sitePath('tag/[tag]')
+    sitePath('tag/[tag]'),
+    sitePath('en'),
+    sitePath('en/search'),
+    sitePath('en/feed'),
+    sitePath('en/[slug]'),
+    sitePath('en/page/[page]'),
+    sitePath('en/tag/[tag]')
   ]
 }
 
-function buildSlugPath(slug: string): string {
-  return sitePath(encodeURIComponent(slug))
+function buildSlugPaths(slug: string): string[] {
+  const encoded = encodeURIComponent(slug)
+  return [
+    sitePath(encoded),
+    sitePath(`en/${encoded}`)
+  ]
 }
 
 /**
@@ -172,11 +182,16 @@ export function buildAtriumCacheRevalidationTargets(notification: AtriumCacheRev
   for (const change of notification.changes) {
     for (const tag of ATRIUM_BLOG_PAGE_CONTENT_CACHE_TAGS) tags.add(tag)
 
-    if (change.oldSlug) paths.add(buildSlugPath(change.oldSlug))
-    if (change.newSlug) paths.add(buildSlugPath(change.newSlug))
+    if (change.oldSlug) {
+      for (const path of buildSlugPaths(change.oldSlug)) paths.add(path)
+    }
+    if (change.newSlug) {
+      for (const path of buildSlugPaths(change.newSlug)) paths.add(path)
+    }
 
     if (change.kind === 'content') {
       paths.add(sitePath('feed'))
+      paths.add(sitePath('en/feed'))
     } else {
       needsCollectionRefresh = true
       for (const tag of ATRIUM_BLOG_COLLECTION_CACHE_TAGS) tags.add(tag)

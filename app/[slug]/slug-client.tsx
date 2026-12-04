@@ -1,8 +1,9 @@
-﻿import cn from 'classnames'
+import cn from 'classnames'
 import Link from 'next/link'
 import { ARTICLE_CONTENT_MAX_WIDTH_CLASS, ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS } from '@/consts'
-import Post from '@/components/Post'
+import Post, { type UntranslatedFallbackBanner } from '@/components/Post'
 import ReadingProgress from '@/components/ReadingProgress'
+import type { SiteLang } from '@/lib/i18n'
 import type { NotionDocument, PagePreviewMap } from '@jihuayu/notion-type'
 import type { PostData } from '@/lib/notion/filterPublishedPosts'
 import type { LinkPreviewMap } from '@/lib/link-preview/types'
@@ -18,6 +19,8 @@ interface SlugPostClientProps {
   linkPreviewMap?: LinkPreviewMap
   pageLinkMap?: PageLinkMap
   pagePreviewMap?: PagePreviewMap
+  lang?: SiteLang
+  untranslatedFallback?: UntranslatedFallbackBanner | null
 }
 
 export default function SlugPostClient({
@@ -29,7 +32,9 @@ export default function SlugPostClient({
   topLabel,
   linkPreviewMap = {},
   pageLinkMap = {},
-  pagePreviewMap = {}
+  pagePreviewMap = {},
+  lang = 'zh',
+  untranslatedFallback = null
 }: SlugPostClientProps) {
   const contentWidthClass = fullWidth ? ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS : ARTICLE_CONTENT_MAX_WIDTH_CLASS
 
@@ -43,6 +48,8 @@ export default function SlugPostClient({
         linkPreviewMap={linkPreviewMap}
         pageLinkMap={pageLinkMap}
         pagePreviewMap={pagePreviewMap}
+        lang={lang}
+        untranslatedFallback={untranslatedFallback}
       />
 
       <div

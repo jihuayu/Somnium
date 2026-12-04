@@ -1,17 +1,21 @@
 import Link from 'next/link'
+import { buildLangPath, formatTagLabel, type SiteLang } from '@/lib/i18n'
 
 interface TagsProps {
   tags: Record<string, number>
   currentTag?: string
+  lang?: SiteLang
+  basePath?: string
 }
 
-const Tags = ({ tags, currentTag }: TagsProps) => {
+const Tags = ({ tags, currentTag, lang = 'zh', basePath = '' }: TagsProps) => {
   if (!tags) return null
   return (
     <div className="tag-container">
       <ul className="flex max-w-full mt-4 overflow-x-auto">
         {Object.keys(tags).map(key => {
           const selected = key === currentTag
+          const label = formatTagLabel(key, lang)
           return (
             <li
               key={key}
@@ -25,13 +29,13 @@ const Tags = ({ tags, currentTag }: TagsProps) => {
                 key={key}
                 href={
                   selected
-                    ? '/search'
-                    : `/tag/${encodeURIComponent(key)}`
+                    ? buildLangPath(lang, '/search', basePath)
+                    : buildLangPath(lang, `/tag/${encodeURIComponent(key)}`, basePath)
                 }
                 prefetch={false}
                 className="px-4 py-2 block"
               >
-                {`${key} (${tags[key]})`}
+                {`${label} (${tags[key]})`}
               </Link>
             </li>
           )

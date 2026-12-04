@@ -12,7 +12,12 @@ import {
 } from '@jihuayu/notion-data'
 import type { PageHrefMap, PagePreviewMap } from '@jihuayu/notion-type'
 import { buildPagePreviewMap } from '@jihuayu/notion-data'
-import type { PostData, PostFormat } from './filterPublishedPosts'
+import {
+  normalizePostLang,
+  type PostData,
+  type PostFormat,
+  type PostLang
+} from './filterPublishedPosts'
 
 export { normalizeNotionUuid } from '@jihuayu/notion-data'
 
@@ -25,6 +30,7 @@ export interface PostFieldNames {
   tags: string | string[]
   date: string | string[]
   formats: string | string[]
+  lang: string | string[]
 }
 
 export const BLOG_POST_FIELD_NAMES: PostFieldNames = {
@@ -35,7 +41,8 @@ export const BLOG_POST_FIELD_NAMES: PostFieldNames = {
   status: 'status',
   tags: ['tags', 'tag'],
   date: 'date',
-  formats: ['格式', 'format', 'formats']
+  formats: ['格式', 'format', 'formats'],
+  lang: ['lang', 'language', '语言']
 }
 
 interface MapPageToPostOptions {
@@ -71,6 +78,22 @@ function normalizePostFormats(values: string[]): PostFormat[] {
   }
 
   return formats
+}
+
+function readNotionLangProperty(
+  properties: NotionPageLike['properties'],
+  fieldName: string | string[]
+): PostLang {
+  const selectValue = readNotionSelectProperty(properties, fieldName)
+  if (selectValue) return normalizePostLang(selectValue)
+
+  const textValue = readNotionTextProperty(properties, fieldName)
+  if (textValue) return normalizePostLang(textValue)
+
+  const multiSelectValues = readNotionMultiSelectProperty(properties, fieldName)
+  if (multiSelectValues.length) return normalizePostLang(multiSelectValues[0])
+
+  return 'zh'
 }
 
 function resolveFieldNames(overrides: Partial<PostFieldNames> = {}): PostFieldNames {
@@ -117,6 +140,7 @@ export function mapNotionPageToPost(
   const status = readNotionSelectProperty(properties, fieldNames.status)
   const tags = readNotionMultiSelectProperty(properties, fieldNames.tags)
   const formats = normalizePostFormats(readNotionMultiSelectProperty(properties, fieldNames.formats))
+  const lang = readNotionLangProperty(properties, fieldNames.lang)
 
   const dateStart = readNotionDateStartProperty(properties, fieldNames.date)
   const date = dateStart
@@ -133,7 +157,8 @@ export function mapNotionPageToPost(
     status: normalizeSingleSelect(status),
     formats,
     fullWidth: formats.includes('wide'),
-    date
+    date,
+    lang
   }
 }
 

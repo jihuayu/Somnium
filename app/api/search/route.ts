@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { normalizePostLang, type PostLangFilter } from '@/lib/notion/filterPublishedPosts'
 import { searchPosts } from '@/lib/notion/searchPosts'
 import { MIN_SEARCH_QUERY_LENGTH } from '@/lib/search/constants'
 import { decodePossiblyEncoded } from '@/lib/url/decodePossiblyEncoded'
@@ -21,6 +22,13 @@ function parseTag(raw: string | null): string {
   return decodePossiblyEncoded(trimmed).trim()
 }
 
+function parseLang(raw: string | null): PostLangFilter {
+  if (!raw) return 'all'
+  const trimmed = raw.trim().toLowerCase()
+  if (!trimmed || trimmed === 'all') return 'all'
+  return normalizePostLang(trimmed)
+}
+
 function hasMinQueryLength(value: string): boolean {
   return Array.from(value).length >= MIN_SEARCH_QUERY_LENGTH
 }
@@ -29,6 +37,7 @@ export async function GET(req: NextRequest) {
   const query = req.nextUrl.searchParams.get('q')?.trim() || ''
   const tag = parseTag(req.nextUrl.searchParams.get('tag'))
   const limit = parseLimit(req.nextUrl.searchParams.get('limit'))
+  const lang = parseLang(req.nextUrl.searchParams.get('lang'))
 
   if (!query || !hasMinQueryLength(query)) {
     return NextResponse.json(
@@ -40,7 +49,14 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const posts = await searchPosts({ query, tag, includePages: false, limit, signal: req.signal })
+    const posts = await searchPosts({
+      query,
+      tag,
+      includePages: false,
+      limit,
+      lang,
+      signal: req.signal
+    })
     return NextResponse.json(
       { posts },
       {
