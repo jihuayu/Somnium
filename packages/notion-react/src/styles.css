@@ -45,6 +45,14 @@
   --notion-url-hover-muted: rgb(87 83 78);
 }
 
+html[lang="en"],
+html[lang^="en-"] {
+  --no-leading: 1.65;
+  --notion-font-size: clamp(17.5px, 1.04rem + 0.18vw, 19px);
+  --notion-letter-spacing: 0em;
+  --notion-paragraph-spacing: 0.95em;
+}
+
 :root.dark {
   --notion-gray: rgb(155, 155, 155);
   --notion-brown: rgb(186, 133, 111);
@@ -89,6 +97,32 @@
 
 .dark .notion {
   color: var(--notion-text-color-dark);
+}
+
+html[lang="en"] .notion,
+html[lang^="en-"] .notion {
+  font-feature-settings: "kern" 1, "liga" 1;
+}
+
+html[lang="en"] .notion-post-format-code-heavy .notion,
+html[lang^="en-"] .notion-post-format-code-heavy .notion {
+  font-family: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif !important;
+  --notion-font-size: clamp(16.5px, 1rem + 0.14vw, 17.5px);
+  --no-leading: 1.62;
+}
+
+html[lang="en"] .notion-text,
+html[lang="en"] .notion-quote,
+html[lang="en"] .notion-list > li,
+html[lang^="en-"] .notion-text,
+html[lang^="en-"] .notion-quote,
+html[lang^="en-"] .notion-list > li {
+  text-wrap: pretty;
+}
+
+html[lang="en"] .notion-h-title,
+html[lang^="en-"] .notion-h-title {
+  text-wrap: balance;
 }
 
 .notion-text,

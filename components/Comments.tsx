@@ -1,6 +1,6 @@
 import cn from 'classnames'
 import { CommentBox } from '@jihuayu/somnium-comments'
-import { ARTICLE_CONTENT_MAX_WIDTH_CLASS, ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS } from '@/consts'
+import { getArticleContentMaxWidthClass } from '@/consts'
 import { buildLangBasePath, getDictionary, type SiteLang } from '@/lib/i18n'
 import { config } from '@/lib/server/config'
 import type { BlogConfig } from '@/lib/config'
@@ -27,7 +27,7 @@ function buildCommentPageUrl(slug: string, lang: SiteLang = 'zh'): string | unde
 
 const Comments = ({ frontMatter, comment, lang = 'zh' }: CommentsProps) => {
   const fullWidth = frontMatter.fullWidth ?? false
-  const contentWidthClass = fullWidth ? ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS : ARTICLE_CONTENT_MAX_WIDTH_CLASS
+  const contentWidthClass = getArticleContentMaxWidthClass(fullWidth, lang)
   const atriumConfig = comment?.atriumConfig
   const dict = getDictionary(lang)
   const localeCode = lang === 'en' ? dict.localeCode : (config.lang || dict.localeCode)

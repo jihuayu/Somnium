@@ -26,7 +26,7 @@ export default function BlogPostServer({ post, lang = 'zh' }: BlogPostServerProp
           </time>
         </header>
         <main>
-          <p className="hidden md:block leading-8 text-stone-600 dark:text-stone-400">
+          <p className={lang === 'en' ? 'hidden md:block font-serif text-[1.05rem] leading-[1.68] tracking-normal text-stone-600 dark:text-stone-400' : 'hidden md:block leading-8 text-stone-600 dark:text-stone-400'}>
             {post.summary}
           </p>
         </main>

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { ARTICLE_CONTENT_MAX_WIDTH_CLASS, ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS } from '@/consts'
+import { getArticleContentMaxWidthClass } from '@/consts'
 import HeaderBehavior from '@/components/HeaderBehavior'
 import LanguageSwitcher, { type LanguageSwitchProps } from '@/components/LanguageSwitcher'
 
@@ -119,7 +119,7 @@ export default function Header({
   langSwitch,
   htmlLang
 }: HeaderProps) {
-  const contentWidthClass = fullWidth ? ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS : ARTICLE_CONTENT_MAX_WIDTH_CLASS
+  const contentWidthClass = getArticleContentMaxWidthClass(fullWidth, htmlLang)
 
   return (
     <>

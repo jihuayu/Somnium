@@ -5,7 +5,7 @@ import {
   type NotionRenderModel,
   type NotionRenderOptions
 } from '@jihuayu/notion-react/client'
-import { FONTS_EN_SANS, FONTS_MISANS } from '@/consts'
+import { FONTS_EN_SERIF, FONTS_MISANS } from '@/consts'
 import type { SiteLang } from '@/lib/i18n'
 
 interface NotionRendererClientProps {
@@ -15,7 +15,7 @@ interface NotionRendererClientProps {
 }
 
 export default function NotionRendererClient({ model, renderOptions, lang = 'zh' }: NotionRendererClientProps) {
-  const fontStack = lang === 'en' ? FONTS_EN_SANS : FONTS_MISANS
+  const fontStack = lang === 'en' ? FONTS_EN_SERIF : FONTS_MISANS
   return (
     <BaseNotionRenderer
       model={model}

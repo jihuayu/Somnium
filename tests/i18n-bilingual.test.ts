@@ -3,7 +3,18 @@ import test from 'node:test'
 import { NextRequest } from 'next/server'
 import { GET as getSearch } from '../app/api/search/route'
 import { GET as getTags } from '../app/api/tags/route'
-import { FONTS_EN_SANS, FONTS_SERIF } from '../consts'
+import {
+  ARTICLE_CONTENT_MAX_WIDTH_CLASS,
+  ARTICLE_EN_CONTENT_MAX_WIDTH_CLASS,
+  ARTICLE_EN_TOC_LEFT,
+  ARTICLE_TOC_LEFT,
+  ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS,
+  FONTS_EN_SANS,
+  FONTS_EN_SERIF,
+  FONTS_SERIF,
+  getArticleContentMaxWidthClass,
+  getArticleTocLeft
+} from '../consts'
 import { formatDate } from '../lib/formatDate'
 import {
   buildLangBasePath,
@@ -343,4 +354,22 @@ test('/api/search and /api/tags filter results by lang query parameter', async (
       process.env.ATRIUM_BLOG_API_URL = previousApiUrl
     }
   }
+})
+
+test('FONTS_EN_SERIF and getArticleContentMaxWidthClass apply Scheme A English typography and 44rem measure', () => {
+  assert.equal(FONTS_EN_SERIF[0], 'var(--font-source-serif-4)')
+  assert.ok(
+    FONTS_EN_SERIF.indexOf('var(--font-source-serif-4)') <
+      FONTS_EN_SERIF.indexOf('var(--font-noto-serif-sc)')
+  )
+
+  assert.equal(getArticleContentMaxWidthClass(false, 'zh'), ARTICLE_CONTENT_MAX_WIDTH_CLASS)
+  assert.equal(getArticleContentMaxWidthClass(false, 'en'), ARTICLE_EN_CONTENT_MAX_WIDTH_CLASS)
+  assert.equal(getArticleContentMaxWidthClass(false, 'en-US'), ARTICLE_EN_CONTENT_MAX_WIDTH_CLASS)
+  assert.equal(getArticleContentMaxWidthClass(true, 'en'), ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS)
+  assert.equal(getArticleContentMaxWidthClass(true, 'zh'), ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS)
+
+  assert.equal(getArticleTocLeft('zh'), ARTICLE_TOC_LEFT)
+  assert.equal(getArticleTocLeft('en'), ARTICLE_EN_TOC_LEFT)
+  assert.equal(getArticleTocLeft('en-US'), ARTICLE_EN_TOC_LEFT)
 })

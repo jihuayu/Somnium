@@ -55,6 +55,8 @@ export interface CommentBoxLabels {
   banUser?: string
   bannedUser?: string
   deletedComment?: string
+  addReaction?: string
+  replyingTo?: (target: string) => string
   confirmDelete?: (author: string) => string
   confirmBan?: (author: string) => string
   commentsCount?: (count: number) => string
@@ -190,11 +192,51 @@ const defaultLabels: Required<Omit<CommentBoxLabels, 'commentsCount'>> = {
   banUser: '禁言',
   bannedUser: '已禁言',
   deletedComment: '该评论已被删除',
+  addReaction: '添加表情',
+  replyingTo: (target: string) => `正在回复 ${target}`,
   confirmDelete: (author: string) => `确定删除 @${author} 的这条评论吗？`,
   confirmBan: (author: string) => `确定禁止 @${author} 继续在本站评论吗？`
 }
 
+const defaultEnLabels: Required<Omit<CommentBoxLabels, 'commentsCount'>> = {
+  title: 'Comments',
+  caption: 'Finished reading? Feel free to continue the discussion here.',
+  loading: 'Loading comments...',
+  empty: 'No comments yet.',
+  signIn: 'Sign in',
+  signOut: 'Sign out',
+  signedInAs: 'Signed in as',
+  textareaPlaceholder: 'Share your thoughts...',
+  textareaDisabledPlaceholder: 'Sign in to join the discussion',
+  submit: 'Post comment',
+  submitting: 'Posting...',
+  loadMore: 'Load more',
+  retry: 'Retry',
+  errorTitle: 'Comments are temporarily unavailable',
+  authError: 'Your session has expired. Please sign in again.',
+  reply: 'Reply',
+  cancelReply: 'Cancel',
+  replyPlaceholder: 'Write a reply...',
+  submitReply: 'Post reply',
+  loadMoreReplies: 'Load more replies',
+  loadingReplies: 'Loading replies...',
+  deleteComment: 'Delete',
+  banUser: 'Ban',
+  bannedUser: 'Banned',
+  deletedComment: 'This comment has been deleted.',
+  addReaction: 'Add reaction',
+  replyingTo: (target: string) => `Replying to ${target}`,
+  confirmDelete: (author: string) => `Delete this comment by @${author}?`,
+  confirmBan: (author: string) => `Ban @${author} from commenting on this site?`
+}
+
 const defaultCommentsCount = (count: number): string => `${count} 条评论`
+const defaultEnCommentsCount = (count: number): string => (count === 1 ? '1 comment' : `${count} comments`)
+
+function isEnglishLocale(locale?: string): boolean {
+  return typeof locale === 'string' && locale.trim().toLowerCase().startsWith('en')
+}
+
 const reactionOptions: ReactionOption[] = [
   { content: 'like', label: '赞', icon: '👍' },
   { content: 'dislike', label: '踩', icon: '👎' },
@@ -204,6 +246,17 @@ const reactionOptions: ReactionOption[] = [
   { content: 'confused', label: '困惑', icon: '😕' },
   { content: 'rocket', label: '推荐', icon: '🚀' },
   { content: 'eyes', label: '围观', icon: '👀' }
+]
+
+const enReactionOptions: ReactionOption[] = [
+  { content: 'like', label: 'Like', icon: '👍' },
+  { content: 'dislike', label: 'Dislike', icon: '👎' },
+  { content: 'heart', label: 'Love', icon: '❤️' },
+  { content: 'laugh', label: 'Laugh', icon: '😄' },
+  { content: 'hooray', label: 'Hooray', icon: '🎉' },
+  { content: 'confused', label: 'Confused', icon: '😕' },
+  { content: 'rocket', label: 'Rocket', icon: '🚀' },
+  { content: 'eyes', label: 'Eyes', icon: '👀' }
 ]
 
 const emptyReactions: ReactionCounts = {
@@ -650,8 +703,10 @@ export function CommentBox({
   const [mentionIndex, setMentionIndex] = useState(0)
   const composerRef = useRef<HTMLTextAreaElement | null>(null)
 
-  const copy = { ...defaultLabels, ...labels }
-  const commentsCountLabel = labels?.commentsCount ?? defaultCommentsCount
+  const isEn = isEnglishLocale(locale)
+  const copy = { ...(isEn ? defaultEnLabels : defaultLabels), ...labels }
+  const commentsCountLabel = labels?.commentsCount ?? (isEn ? defaultEnCommentsCount : defaultCommentsCount)
+  const localizedReactionOptions = isEn ? enReactionOptions : reactionOptions
   const normalizedEndpoint = useMemo(() => normalizeEndpoint(endpoint), [endpoint])
   const target = useMemo<CommentTarget>(() => ({ websiteKey, pageKey }), [pageKey, websiteKey])
   const pageTitleValue = pageTitle || documentTitle || (pageKey ? String(pageKey) : 'Untitled')
@@ -1290,7 +1345,7 @@ export function CommentBox({
 
     return (
       <div className="absolute left-0 top-full z-10 mt-2 flex items-center gap-1 rounded-md border border-stone-200 bg-white p-1 shadow-sm dark:border-stone-800 dark:bg-stone-950">
-        {reactionOptions.map(option => {
+        {localizedReactionOptions.map(option => {
           const key = reactionKey(comment.id, option.content)
           const active = activeReactions[key] === true
           return (
@@ -1329,7 +1384,7 @@ export function CommentBox({
 
     return (
       <div className="relative mt-3 flex flex-wrap items-center gap-2 text-xs text-stone-400 dark:text-stone-600">
-        {reactionOptions.map(option => {
+        {localizedReactionOptions.map(option => {
           const key = reactionKey(comment.id, option.content)
           const active = activeReactions[key] === true
           const count = comment.reactions[option.content]
@@ -1360,9 +1415,9 @@ export function CommentBox({
         <button
           type="button"
           disabled={!session}
-          aria-label="添加表情"
+                    aria-label={copy.addReaction}
           aria-expanded={reactionPickerFor === comment.id}
-          title="添加表情"
+          title={copy.addReaction}
           onClick={() => setReactionPickerFor(current => current === comment.id ? null : comment.id)}
           className={cx(
             'inline-flex h-7 w-7 items-center justify-center rounded-full border border-stone-200 bg-white/55 text-sm leading-none text-stone-500 transition-colors duration-150 hover:border-stone-300 hover:bg-white hover:text-stone-900 disabled:cursor-not-allowed disabled:opacity-40 dark:border-stone-800 dark:bg-stone-950/30 dark:text-stone-500 dark:hover:border-stone-700 dark:hover:bg-stone-950/70 dark:hover:text-stone-200',
@@ -1667,7 +1722,7 @@ export function CommentBox({
                   {isReplying && (
                     <div className="mb-3 flex items-center justify-between gap-3 rounded-md border border-stone-200 bg-white px-3 py-2 text-sm text-stone-600 dark:border-stone-800 dark:bg-stone-950/45 dark:text-stone-400">
                       <span className="min-w-0 truncate">
-                        正在回复 {replyTarget ? `@${displayName(replyTarget.author)}` : `#${replyingTo}`}
+                        {copy.replyingTo(replyTarget ? `@${displayName(replyTarget.author)}` : `#${replyingTo}`)}
                       </span>
                       <button
                         type="button"

@@ -10,7 +10,7 @@ import { config } from '@/lib/server/config'
 import { resolvePageHref } from '@/lib/notion/pageLinkMap'
 import { highlightCodeToHtml } from '@/lib/server/shiki'
 import { getLinkPreview } from '@/lib/server/linkPreview'
-import { FONTS_EN_SANS, FONTS_MISANS } from '@/consts'
+import { FONTS_EN_SERIF, FONTS_MISANS } from '@/consts'
 import LazyLinkPreviewCard from '@/components/LazyLinkPreviewCard'
 
 interface NotionRendererProps {
@@ -68,7 +68,7 @@ export default async function NotionRenderer({
 
   if (!model) return null
 
-  const fontStack = lang === 'en' ? FONTS_EN_SANS : FONTS_MISANS
+  const fontStack = lang === 'en' ? FONTS_EN_SERIF : FONTS_MISANS
 
   return (
     <BaseNotionRenderer

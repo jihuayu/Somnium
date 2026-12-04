@@ -1,6 +1,6 @@
 import cn from 'classnames'
 import Link from 'next/link'
-import { ARTICLE_CONTENT_MAX_WIDTH_CLASS, ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS } from '@/consts'
+import { getArticleContentMaxWidthClass } from '@/consts'
 import Post, { type UntranslatedFallbackBanner } from '@/components/Post'
 import ReadingProgress from '@/components/ReadingProgress'
 import type { SiteLang } from '@/lib/i18n'
@@ -36,7 +36,7 @@ export default function SlugPostClient({
   lang = 'zh',
   untranslatedFallback = null
 }: SlugPostClientProps) {
-  const contentWidthClass = fullWidth ? ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS : ARTICLE_CONTENT_MAX_WIDTH_CLASS
+  const contentWidthClass = getArticleContentMaxWidthClass(fullWidth, lang)
 
   return (
     <>

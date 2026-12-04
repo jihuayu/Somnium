@@ -1,4 +1,4 @@
-import { ARTICLE_CONTENT_MAX_WIDTH_CLASS, ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS } from '@/consts'
+import { getArticleContentMaxWidthClass } from '@/consts'
 import { getDictionary, type SiteLang } from '@/lib/i18n'
 import { config } from '@/lib/server/config'
 
@@ -12,7 +12,7 @@ export default function FooterServer({ fullWidth, lang = 'zh' }: FooterServerPro
   const since = +config.since
   const dict = getDictionary(lang)
   const author = lang === 'en' ? dict.site.author : (config.author || dict.site.author)
-  const contentWidthClass = fullWidth ? ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS : ARTICLE_CONTENT_MAX_WIDTH_CLASS
+  const contentWidthClass = getArticleContentMaxWidthClass(fullWidth, lang)
 
   return (
     <div

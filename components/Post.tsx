@@ -1,12 +1,11 @@
 import cn from 'classnames'
 import Link from 'next/link'
 import {
-  ARTICLE_CONTENT_MAX_WIDTH_CLASS,
-  ARTICLE_TOC_LEFT,
   ARTICLE_TOC_MAX_HEIGHT,
   ARTICLE_TOC_TOP_PX,
   ARTICLE_TOC_WIDTH_PX,
-  ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS
+  getArticleContentMaxWidthClass,
+  getArticleTocLeft
 } from '@/consts'
 import { getDictionary, type SiteLang } from '@/lib/i18n'
 import { config } from '@/lib/server/config'
@@ -62,7 +61,7 @@ export default function Post(props: PostProps) {
   const author = lang === 'en' ? dict.site.author : (config.author || dict.site.author)
   const localeCode = lang === 'en' ? dict.localeCode : (config.lang || dict.localeCode)
   const basePath = config.path || ''
-  const contentWidthClass = fullWidth ? ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS : ARTICLE_CONTENT_MAX_WIDTH_CLASS
+  const contentWidthClass = getArticleContentMaxWidthClass(fullWidth, lang)
   const isPage = post.type[0] === 'Page'
   const hasTitle = typeof post.title === 'string' && post.title.trim().length > 0
 
@@ -142,7 +141,7 @@ export default function Post(props: PostProps) {
           <div
             className="hidden xl:block absolute top-0 bottom-0"
             style={{
-              left: ARTICLE_TOC_LEFT,
+              left: getArticleTocLeft(lang),
               width: `${ARTICLE_TOC_WIDTH_PX}px`
             }}
           >

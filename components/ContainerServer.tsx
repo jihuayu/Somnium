@@ -2,7 +2,7 @@ import cn from 'classnames'
 import type { ReactNode } from 'react'
 import Header from '@/components/Header'
 import FooterServer from '@/components/FooterServer'
-import { ARTICLE_CONTENT_MAX_WIDTH_CLASS, ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS } from '@/consts'
+import { getArticleContentMaxWidthClass } from '@/consts'
 import { buildLangPath, getDictionary, getOppositeLang, type SiteLang } from '@/lib/i18n'
 import { config } from '@/lib/server/config'
 
@@ -36,7 +36,7 @@ export default async function ContainerServer({
   const searchPath = buildLangPath(lang, '/search', basePath)
   const targetHref = buildLangPath(targetLang, switchPath, basePath)
   const fallbackHomeHref = buildLangPath(targetLang, '/', basePath)
-  const contentWidthClass = fullWidth ? ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS : ARTICLE_CONTENT_MAX_WIDTH_CLASS
+  const contentWidthClass = getArticleContentMaxWidthClass(fullWidth, lang)
 
   return (
     <div id="top">
