@@ -58,10 +58,11 @@ export default function Post(props: PostProps) {
     untranslatedFallback = null
   } = props
   const dict = getDictionary(lang)
+  const contentLang: SiteLang = untranslatedFallback ? (post.lang === 'en' ? 'en' : 'zh') : lang
   const author = lang === 'en' ? dict.site.author : (config.author || dict.site.author)
   const localeCode = lang === 'en' ? dict.localeCode : (config.lang || dict.localeCode)
   const basePath = config.path || ''
-  const contentWidthClass = getArticleContentMaxWidthClass(fullWidth, lang)
+  const contentWidthClass = getArticleContentMaxWidthClass(fullWidth, contentLang)
   const isPage = post.type[0] === 'Page'
   const hasTitle = typeof post.title === 'string' && post.title.trim().length > 0
 
@@ -134,14 +135,14 @@ export default function Post(props: PostProps) {
             linkPreviewMap={linkPreviewMap}
             pageLinkMap={pageLinkMap}
             pagePreviewMap={pagePreviewMap}
-            lang={lang}
+            lang={contentLang}
           />
         </div>
         {!fullWidth && (
           <div
             className="hidden xl:block absolute top-0 bottom-0"
             style={{
-              left: getArticleTocLeft(lang),
+              left: getArticleTocLeft(contentLang),
               width: `${ARTICLE_TOC_WIDTH_PX}px`
             }}
           >
