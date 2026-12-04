@@ -187,6 +187,7 @@ test('buildPageMetadata emits hreflang alternates, localized OG locale/title, an
     hasTranslation: true
   })
 
+  assert.equal(getDictionary('en').site.author, 'Ji Huayu')
   assert.equal(enMeta.openGraph?.siteName, getDictionary('en').site.title)
   assert.equal(enMeta.openGraph?.locale, 'en-US')
   assert.equal(enMeta.alternates?.canonical, 'https://blog.jihuayu.com/en/never-perfect')

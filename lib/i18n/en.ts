@@ -10,7 +10,7 @@ export const enDictionary: SiteDictionary = {
   site: {
     title: 'Somnium',
     description: 'A fleeting dream, where floating life rests',
-    author: 'Huayu Ji'
+    author: 'Ji Huayu'
   },
   dateMention: {
     absoluteDateFormat: 'MMM D, YYYY',
