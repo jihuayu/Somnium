@@ -8,11 +8,10 @@ const config = jiti(path.resolve(__dirname, 'config/blog.config.ts'))
 
 const FONTS_SANS = [
   'var(--font-ibm-plex-sans)',
-  'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont',
-  'Segoe UI', 'Roboto', '"Helvetica Neue"', 'Helvetica', 'Arial',
   '"PingFang SC"', '"Microsoft YaHei"', '"Hiragino Sans GB"', '"Noto Sans CJK SC"',
-  '"Source Han Sans SC"', '"Source Han Sans CN"', '"Noto Sans"', '"Nimbus Sans L"',
-  '"Liberation Sans"', '"Wenquanyi Micro Hei"',
+  '"Source Han Sans SC"', '"Source Han Sans CN"', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont',
+  'Segoe UI', 'Roboto', '"Noto Sans"', '"Helvetica Neue"', 'Helvetica', '"Nimbus Sans L"',
+  'Arial', '"Liberation Sans"', '"Wenquanyi Micro Hei"',
   '"WenQuanYi Zen Hei"', '"ST Heiti"', 'SimHei', '"WenQuanYi Zen Hei Sharp"', 'sans-serif'
 ]
 const FONTS_SERIF = [
