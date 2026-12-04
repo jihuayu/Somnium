@@ -1,3 +1,4 @@
+import { buildLangPath, getDictionary, resolveCanonicalTag, type SiteLang } from '@/lib/i18n'
 import { config } from '@/lib/server/config'
 import { buildSiteAbsoluteUrl, buildSiteOrigin, buildSiteRelativePath } from '@/lib/server/sitemap'
 import { getAllPosts, getAllTagsFromPosts, getPostBlocks } from '@/lib/notion'
@@ -6,10 +7,11 @@ import { decodePossiblyEncoded } from '@/lib/url/decodePossiblyEncoded'
 import type { PostData } from '@/lib/notion/filterPublishedPosts'
 import type { NotionBlock, NotionDocument, NotionRichText } from '@jihuayu/notion-type'
 
-function absolute(path: string): string {
+function absolute(path: string, lang: SiteLang = 'zh'): string {
+  const langPath = buildLangPath(lang, path, config.path || '')
   return buildSiteAbsoluteUrl(
     buildSiteOrigin(config.link || ''),
-    buildSiteRelativePath(config.path || '', path)
+    buildSiteRelativePath('', langPath)
   )
 }
 
@@ -161,28 +163,32 @@ function documentToMarkdown(document: NotionDocument): string {
   return document.rootIds.map(blockId => blockToMarkdown(document, blockId)).filter(Boolean).join('\n\n')
 }
 
-function postListMarkdown(posts: PostData[]): string[] {
+function postListMarkdown(posts: PostData[], lang: SiteLang = 'zh'): string[] {
+  const dict = getDictionary(lang)
   return posts.flatMap(post => [
-    `- [${escapeMarkdown(post.title)}](${absolute(`/${post.slug}`)}) — ${formatDate(post.date, config.lang, config.timezone)}`,
+    `- [${escapeMarkdown(post.title)}](${absolute(`/${post.slug}`, lang)}) — ${formatDate(post.date, dict.localeCode, config.timezone)}`,
     post.summary ? `  ${escapeMarkdown(post.summary)}` : ''
   ].filter(Boolean))
 }
 
-async function homeMarkdown(): Promise<string> {
-  const posts = await getAllPosts({ includePages: false })
+async function homeMarkdown(lang: SiteLang = 'zh'): Promise<string> {
+  const dict = getDictionary(lang)
+  const siteTitle = lang === 'en' ? dict.site.title : (config.title || dict.site.title)
+  const siteDescription = lang === 'en' ? dict.site.description : (config.description || dict.site.description)
+  const posts = await getAllPosts({ includePages: false, lang })
   const postsToShow = posts.slice(0, config.postsPerPage)
   const showNext = posts.length > config.postsPerPage
   return [
-    `# ${escapeMarkdown(config.title)}`,
+    `# ${escapeMarkdown(siteTitle)}`,
     '',
-    escapeMarkdown(config.description || ''),
+    escapeMarkdown(siteDescription || ''),
     '',
-    `Canonical URL: ${absolute('/')}`,
+    `Canonical URL: ${absolute('/', lang)}`,
     '',
     '## Recent posts',
     '',
-    ...postListMarkdown(postsToShow),
-    ...(showNext ? ['', `[Next page](${absolute('/page/2')})`] : []),
+    ...postListMarkdown(postsToShow, lang),
+    ...(showNext ? ['', `[Next page](${absolute('/page/2', lang)})`] : []),
     '',
     '## Agent resources',
     '',
@@ -191,46 +197,49 @@ async function homeMarkdown(): Promise<string> {
     '- [API documentation](/docs/api)',
     '- [Agent skills index](/.well-known/agent-skills/index.json)',
     '- [MCP server card](/.well-known/mcp/server-card.json)',
-    '- [RSS feed](/feed)'
+    `- [RSS feed](${dict.feedPath})`
   ].join('\n')
 }
 
-async function paginatedMarkdown(pageNumber: number): Promise<string | null> {
+async function paginatedMarkdown(pageNumber: number, lang: SiteLang = 'zh'): Promise<string | null> {
   if (!Number.isInteger(pageNumber) || pageNumber < 1) return null
-  const posts = await getAllPosts({ includePages: false })
+  const dict = getDictionary(lang)
+  const siteTitle = lang === 'en' ? dict.site.title : (config.title || dict.site.title)
+  const posts = await getAllPosts({ includePages: false, lang })
   const postsToShow = posts.slice(config.postsPerPage * (pageNumber - 1), config.postsPerPage * pageNumber)
   if (!postsToShow.length) return null
   const showNext = pageNumber * config.postsPerPage < posts.length
   return [
-    `# ${escapeMarkdown(config.title)} — Page ${pageNumber}`,
+    `# ${escapeMarkdown(siteTitle)} — Page ${pageNumber}`,
     '',
-    ...postListMarkdown(postsToShow),
+    ...postListMarkdown(postsToShow, lang),
     '',
-    pageNumber > 1 ? `[Previous page](${absolute(pageNumber === 2 ? '/' : `/page/${pageNumber - 1}`)})` : '',
-    showNext ? `[Next page](${absolute(`/page/${pageNumber + 1}`)})` : ''
+    pageNumber > 1 ? `[Previous page](${absolute(pageNumber === 2 ? '/' : `/page/${pageNumber - 1}`, lang)})` : '',
+    showNext ? `[Next page](${absolute(`/page/${pageNumber + 1}`, lang)})` : ''
   ].filter(Boolean).join('\n')
 }
 
-async function tagMarkdown(tagPath: string): Promise<string> {
-  const currentTag = decodePossiblyEncoded(tagPath)
-  const posts = await getAllPosts({ includePages: false })
+async function tagMarkdown(tagPath: string, lang: SiteLang = 'zh'): Promise<string> {
+  const rawTag = decodePossiblyEncoded(tagPath)
+  const posts = await getAllPosts({ includePages: false, lang })
   const tags = getAllTagsFromPosts(posts)
+  const currentTag = resolveCanonicalTag(rawTag, Object.keys(tags), lang)
   const filteredPosts = posts.filter(post => post.tags?.includes(currentTag))
   return [
     `# Posts tagged ${escapeMarkdown(currentTag)}`,
     '',
     `${filteredPosts.length} post${filteredPosts.length === 1 ? '' : 's'} found.`,
     '',
-    ...postListMarkdown(filteredPosts),
+    ...postListMarkdown(filteredPosts, lang),
     '',
     '## All tags',
     '',
-    ...Object.entries(tags).map(([tag, count]) => `- [${escapeMarkdown(tag)}](${absolute(`/tag/${encodeURIComponent(tag)}`)}) (${count})`)
+    ...Object.entries(tags).map(([tag, count]) => `- [${escapeMarkdown(tag)}](${absolute(`/tag/${encodeURIComponent(tag)}`, lang)}) (${count})`)
   ].join('\n')
 }
 
-async function searchMarkdown(): Promise<string> {
-  const posts = await getAllPosts({ includePages: false })
+async function searchMarkdown(lang: SiteLang = 'zh'): Promise<string> {
+  const posts = await getAllPosts({ includePages: false, lang })
   const tags = getAllTagsFromPosts(posts)
   return [
     '# Search',
@@ -238,22 +247,27 @@ async function searchMarkdown(): Promise<string> {
     'Use the public search API to search blog posts:',
     '',
     '```http',
-    'GET /api/search?q={query}&limit={limit}',
+    `GET /api/search?q={query}&limit={limit}&lang=${lang}`,
     '```',
     '',
     '## Recent posts',
     '',
-    ...postListMarkdown(posts.slice(0, config.postsPerPage)),
+    ...postListMarkdown(posts.slice(0, config.postsPerPage), lang),
     '',
     '## Tags',
     '',
-    ...Object.entries(tags).map(([tag, count]) => `- [${escapeMarkdown(tag)}](${absolute(`/tag/${encodeURIComponent(tag)}`)}) (${count})`)
+    ...Object.entries(tags).map(([tag, count]) => `- [${escapeMarkdown(tag)}](${absolute(`/tag/${encodeURIComponent(tag)}`, lang)}) (${count})`)
   ].join('\n')
 }
 
-async function postMarkdown(slug: string): Promise<string | null> {
-  const posts = await getAllPosts({ includePages: true })
-  const post = posts.find(row => row.slug === slug)
+async function postMarkdown(slug: string, lang: SiteLang = 'zh'): Promise<string | null> {
+  const dict = getDictionary(lang)
+  const posts = await getAllPosts({ includePages: true, lang })
+  let post = posts.find(row => row.slug === slug)
+  if (!post && lang === 'en') {
+    const allPosts = await getAllPosts({ includePages: true, lang: 'all' })
+    post = allPosts.find(row => row.slug === slug)
+  }
   if (!post) return null
   const document = await getPostBlocks(post.id)
   if (!document) return null
@@ -261,22 +275,30 @@ async function postMarkdown(slug: string): Promise<string | null> {
   return [
     `# ${escapeMarkdown(post.title)}`,
     '',
-    `Published: ${formatDate(post.date, config.lang, config.timezone)}`,
+    `Published: ${formatDate(post.date, dict.localeCode, config.timezone)}`,
     post.tags?.length ? `Tags: ${post.tags.map(escapeMarkdown).join(', ')}` : '',
     '',
     post.summary ? `> ${escapeMarkdown(post.summary)}` : '',
     '',
     body,
     '',
-    `Canonical URL: ${absolute(`/${post.slug}`)}`
+    `Canonical URL: ${absolute(`/${post.slug}`, lang)}`
   ].filter(line => line !== '').join('\n')
 }
 
 export async function markdownForAgentPath(path: string[] = []): Promise<string | null> {
-  if (!path.length) return homeMarkdown()
-  if (path[0] === 'page' && path.length === 2) return paginatedMarkdown(Number(path[1]))
-  if (path[0] === 'tag' && path.length === 2) return tagMarkdown(path[1])
-  if (path[0] === 'search' && path.length === 1) return searchMarkdown()
-  if (path.length === 1) return postMarkdown(decodePossiblyEncoded(path[0]))
+  let lang: SiteLang = 'zh'
+  let normalizedPath = path
+
+  if (path[0] === 'en') {
+    lang = 'en'
+    normalizedPath = path.slice(1)
+  }
+
+  if (!normalizedPath.length) return homeMarkdown(lang)
+  if (normalizedPath[0] === 'page' && normalizedPath.length === 2) return paginatedMarkdown(Number(normalizedPath[1]), lang)
+  if (normalizedPath[0] === 'tag' && normalizedPath.length === 2) return tagMarkdown(normalizedPath[1], lang)
+  if (normalizedPath[0] === 'search' && normalizedPath.length === 1) return searchMarkdown(lang)
+  if (normalizedPath.length === 1) return postMarkdown(decodePossiblyEncoded(normalizedPath[0]), lang)
   return null
 }

@@ -3,6 +3,7 @@
 import { useDeferredValue, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import BlogPost from '@/components/BlogPost'
 import Tags from '@/components/Tags'
+import { formatTagLabel, getDictionary, normalizeSiteLang, type SiteLang } from '@/lib/i18n'
 import type { PostData } from '@/lib/notion/filterPublishedPosts'
 import { MIN_SEARCH_QUERY_LENGTH } from '@/lib/search/constants'
 
@@ -13,7 +14,9 @@ interface SearchClientProps {
   useNotionSearch?: boolean
   loadTagsRemotely?: boolean
   blogPath: string
+  basePath?: string
   lang: string
+  siteLang?: SiteLang
   timezone?: string
   tagsSlot?: ReactNode
   initialResultsCount?: number
@@ -31,12 +34,17 @@ export default function SearchClient({
   useNotionSearch = false,
   loadTagsRemotely = false,
   blogPath,
+  basePath = '',
   lang,
+  siteLang,
   timezone,
   tagsSlot,
   initialResultsCount = 0,
   children
 }: SearchClientProps) {
+  const resolvedSiteLang = siteLang || normalizeSiteLang(lang)
+  const dict = getDictionary(resolvedSiteLang)
+  const displayCurrentTag = currentTag ? formatTagLabel(currentTag, resolvedSiteLang) : ''
   const searchInputId = useId()
   const searchHintId = useId()
   const searchStatusId = useId()
@@ -68,7 +76,8 @@ export default function SearchClient({
     if (Object.keys(tags || {}).length > 0) return undefined
 
     const controller = new AbortController()
-    fetch('/api/tags', {
+    const params = new URLSearchParams({ lang: resolvedSiteLang })
+    fetch(`/api/tags?${params.toString()}`, {
       method: 'GET',
       signal: controller.signal
     })
@@ -87,7 +96,7 @@ export default function SearchClient({
       })
 
     return () => controller.abort()
-  }, [loadTagsRemotely, tags])
+  }, [loadTagsRemotely, tags, resolvedSiteLang])
 
   useEffect(() => {
     if (!shouldUseNotionSearch) return undefined
@@ -107,7 +116,8 @@ export default function SearchClient({
       try {
         const searchParams = new URLSearchParams({
           q: keyword,
-          limit: '20'
+          limit: '20',
+          lang: resolvedSiteLang
         })
         if (currentTag) {
           searchParams.set('tag', currentTag)
@@ -136,7 +146,7 @@ export default function SearchClient({
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [searchValue, shouldUseNotionSearch, currentTag])
+  }, [searchValue, shouldUseNotionSearch, currentTag, resolvedSiteLang])
 
   const trimmedQuery = deferredSearchValue.trim()
   const isQueryEmpty = !trimmedQuery
@@ -159,17 +169,17 @@ export default function SearchClient({
   const showNotionSearchHint = shouldUseNotionSearch && !showInitialResults && (isQueryEmpty || isQueryTooShort) && !isSearching && !searchError
   const showEmptyState = !showNotionSearchHint && !showInitialResults && !isSearching && !searchError && !filteredBlogPosts.length
   const notionSearchHint = isQueryTooShort
-    ? `Type at least ${MIN_SEARCH_QUERY_LENGTH} characters to search posts in Notion.`
-    : 'Type keywords to search posts in Notion.'
-  const searchLabel = currentTag ? `Search posts in ${currentTag}` : 'Search articles'
+    ? dict.search.HINT_MIN_LENGTH(MIN_SEARCH_QUERY_LENGTH)
+    : dict.search.HINT_DEFAULT
+  const searchLabel = displayCurrentTag ? dict.search.LABEL_IN_TAG(displayCurrentTag) : dict.search.LABEL
   const statusMessage = isSearching
-    ? 'Searching posts.'
+    ? dict.search.SEARCHING_STATUS
     : searchError
-      ? `Search failed: ${searchError}`
+      ? `${dict.search.SEARCH_FAILED_PREFIX}${searchError}`
       : showNotionSearchHint
         ? notionSearchHint
         : showEmptyState
-          ? 'No posts found.'
+          ? dict.search.EMPTY
           : ''
   const describedBy = [
     showNotionSearchHint ? searchHintId : '',
@@ -190,7 +200,7 @@ export default function SearchClient({
           value={searchValue}
           aria-describedby={describedBy || undefined}
           placeholder={
-            currentTag ? `Search in #${currentTag}` : 'Search Articles'
+            displayCurrentTag ? dict.search.PLACEHOLDER_IN_TAG(displayCurrentTag) : dict.search.PLACEHOLDER
           }
           className="block w-full rounded-md border px-4 py-2 border-stone-300 bg-transparent text-stone-900 placeholder:text-stone-400 transition-colors duration-150 ease-out focus:border-stone-400 dark:border-stone-700 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-stone-500"
           onChange={e => setSearchValue(e.target.value)}
@@ -216,6 +226,8 @@ export default function SearchClient({
         <Tags
           tags={displayTags}
           currentTag={currentTag}
+          lang={resolvedSiteLang}
+          basePath={basePath}
         />
       )}
       <div className="article-container my-8">
@@ -228,17 +240,17 @@ export default function SearchClient({
           <p id={searchHintId} className="text-stone-500 dark:text-stone-400">{notionSearchHint}</p>
         )}
         {isSearching && (
-          <p className="text-stone-500 dark:text-stone-400" role="status">Searching...</p>
+          <p className="text-stone-500 dark:text-stone-400" role="status">{dict.search.SEARCHING}</p>
         )}
         {!isSearching && !!searchError && (
           <p className="text-stone-600 dark:text-stone-300 font-medium" role="alert">{searchError}</p>
         )}
         {showEmptyState && (
-          <p className="text-stone-500 dark:text-stone-400" role="status">No posts found.</p>
+          <p className="text-stone-500 dark:text-stone-400" role="status">{dict.search.EMPTY}</p>
         )}
         {showInitialResults && children}
         {filteredBlogPosts.slice(0, 20).map(post => (
-          <BlogPost key={post.id} post={post} blogPath={blogPath} lang={lang} timezone={timezone} />
+          <BlogPost key={post.id} post={post} blogPath={blogPath} lang={dict.localeCode} timezone={timezone} />
         ))}
       </div>
     </>

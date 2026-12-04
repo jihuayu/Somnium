@@ -2,7 +2,11 @@ import { getAtriumBlogClient, type AtriumBlogClient } from '@/lib/server/atriumB
 import {
   MIN_SEARCH_QUERY_LENGTH
 } from '@/lib/search/constants'
-import type { PostData } from './filterPublishedPosts'
+import {
+  filterPostsByLang,
+  type PostData,
+  type PostLangFilter
+} from './filterPublishedPosts'
 
 const MAX_LIMIT = 50
 
@@ -11,6 +15,7 @@ interface SearchPostsOptions {
   tag?: string
   includePages?: boolean
   limit?: number
+  lang?: PostLangFilter
   signal?: AbortSignal
   dependencies?: SearchPostsDependencies
 }
@@ -30,6 +35,7 @@ export async function searchPosts({
   tag = '',
   includePages = false,
   limit = 20,
+  lang = 'all',
   signal,
   dependencies
 }: SearchPostsOptions): Promise<PostData[]> {
@@ -49,5 +55,5 @@ export async function searchPosts({
     signal
   })
   throwIfAborted(signal)
-  return posts
+  return filterPostsByLang(posts, lang)
 }

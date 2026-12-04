@@ -12,8 +12,8 @@ import cn from 'classnames'
 
 const ibmPlexSans = IBM_Plex_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '700'],
-  style: ['normal'],
+  weight: ['400', '500', '600', '700'],
+  style: ['normal', 'italic'],
   display: 'swap',
   variable: '--font-ibm-plex-sans'
 })
@@ -29,8 +29,8 @@ const notoSerifSC = Noto_Serif_SC({
 
 const sourceSerif4 = Source_Serif_4({
   subsets: ['latin'],
-  weight: ['600', '700'],
-  style: ['normal'],
+  weight: ['400', '600', '700'],
+  style: ['normal', 'italic'],
   display: 'swap',
   variable: '--font-source-serif-4'
 })

@@ -226,14 +226,23 @@ nav {
 }
 
 /* Header/Footer width transition: animate when crossing wide↔normal boundary */
+:root {
+  --header-normal-max-width: 50.6rem;
+}
+
+html[lang="en"],
+html[lang^="en-"] {
+  --header-normal-max-width: 44rem;
+}
+
 @keyframes header-width-wide {
-  from { max-width: 50.6rem; }
+  from { max-width: var(--header-normal-max-width, 50.6rem); }
   to { max-width: 60rem; }
 }
 
 @keyframes header-width-normal {
   from { max-width: 60rem; }
-  to { max-width: 50.6rem; }
+  to { max-width: var(--header-normal-max-width, 50.6rem); }
 }
 
 .notion-header-anim-wide {
@@ -314,4 +323,22 @@ nav {
 .dark .comment-body a.mention:hover {
   background: rgb(87 83 78 / 0.6);
   color: rgb(245 245 244);
+}
+
+/* English editorial typography refinements (Scheme A) */
+html[lang="en"] h1,
+html[lang="en"] h2,
+html[lang="en"] h3,
+html[lang^="en-"] h1,
+html[lang^="en-"] h2,
+html[lang^="en-"] h3 {
+  text-wrap: balance;
+}
+
+html[lang="en"] .comment-body,
+html[lang^="en-"] .comment-body {
+  font-family: var(--font-source-serif-4), "Source Serif 4", Georgia, ui-serif, serif;
+  font-size: 1rem;
+  line-height: 1.65;
+  letter-spacing: 0em;
 }

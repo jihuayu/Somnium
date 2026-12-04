@@ -1,14 +1,18 @@
 import Link from 'next/link'
+import { buildLangBasePath, getDictionary, type SiteLang } from '@/lib/i18n'
 import { config } from '@/lib/server/config'
 import { formatDate } from '@/lib/formatDate'
 import type { PostData } from '@/lib/notion/filterPublishedPosts'
 
 interface BlogPostServerProps {
   post: PostData
+  lang?: SiteLang
 }
 
-export default function BlogPostServer({ post }: BlogPostServerProps) {
-  const blogPath = config.path || ''
+export default function BlogPostServer({ post, lang = 'zh' }: BlogPostServerProps) {
+  const dict = getDictionary(lang)
+  const blogPath = buildLangBasePath(lang, config.path || '')
+  const localeCode = lang === 'en' ? dict.localeCode : (config.lang || dict.localeCode)
 
   return (
     <Link href={`${blogPath}/${post.slug}`} prefetch={false} className="group block">
@@ -18,11 +22,11 @@ export default function BlogPostServer({ post }: BlogPostServerProps) {
             {post.title}
           </h2>
           <time className="flex-shrink-0 text-sm tabular-nums tracking-wide text-stone-400 dark:text-stone-500">
-            {formatDate(post.date, config.lang, config.timezone)}
+            {formatDate(post.date, localeCode, config.timezone)}
           </time>
         </header>
         <main>
-          <p className="hidden md:block leading-8 text-stone-600 dark:text-stone-400">
+          <p className={lang === 'en' ? 'hidden md:block font-serif text-[1.05rem] leading-[1.68] tracking-normal text-stone-600 dark:text-stone-400' : 'hidden md:block leading-8 text-stone-600 dark:text-stone-400'}>
             {post.summary}
           </p>
         </main>

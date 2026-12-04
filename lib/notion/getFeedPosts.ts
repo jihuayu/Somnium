@@ -1,6 +1,6 @@
 import { getAllPosts } from './getAllPosts'
-import type { PostData } from './filterPublishedPosts'
+import type { PostData, PostLangFilter } from './filterPublishedPosts'
 
-export async function getFeedPosts(): Promise<PostData[]> {
-  return getAllPosts({ includePages: false })
+export async function getFeedPosts(lang: PostLangFilter = 'zh'): Promise<PostData[]> {
+  return getAllPosts({ includePages: false, lang })
 }

@@ -152,9 +152,11 @@ function renderCoverOnlyOgImage({
 
 function renderTitleOgImage({
   title,
+  siteTitle = config.title,
   fontFamily
 }: {
   title: string
+  siteTitle?: string
   fontFamily: string
 }) {
   const titleLines = wrapTextLines(title, 14, 3)
@@ -226,7 +228,7 @@ function renderTitleOgImage({
             color: 'rgba(24, 24, 27, 0.72)'
           }}
         >
-          {config.title}
+          {siteTitle}
         </div>
       </div>
     </div>
@@ -235,6 +237,7 @@ function renderTitleOgImage({
 
 interface OgImageResponseOptions {
   title: string
+  siteTitle?: string
   coverDataUrl: string
   fontFamily: string
   fonts: Awaited<ReturnType<typeof loadOgFonts>>
@@ -259,6 +262,7 @@ function buildImageResponseInit(fontFamily: string, fonts: Awaited<ReturnType<ty
 
 export function createNotionOgImageResponse({
   title,
+  siteTitle = config.title,
   coverDataUrl,
   fontFamily,
   fonts,
@@ -275,7 +279,7 @@ export function createNotionOgImageResponse({
     }
   }
 
-  return createResponse(renderTitleOgImage({ title, fontFamily }), init)
+  return createResponse(renderTitleOgImage({ title, siteTitle, fontFamily }), init)
 }
 
 async function bufferImageResponse(response: Response): Promise<Response> {
@@ -330,13 +334,16 @@ function buildSvgTextElements({
 
 function createSvgFallbackMarkup({
   title,
+  siteTitle = config.title,
   coverDataUrl
 }: {
   title: string
+  siteTitle?: string
   coverDataUrl: string
 }): string {
-  const safeTitle = normalizeOgText(title || config.title, 120) || config.title
-  const safeSiteTitle = escapeSvgText(config.title)
+  const resolvedSiteTitle = siteTitle || config.title
+  const safeTitle = normalizeOgText(title || resolvedSiteTitle, 120) || resolvedSiteTitle
+  const safeSiteTitle = escapeSvgText(resolvedSiteTitle)
   const titleLines = wrapTextLines(safeTitle, 14, 3)
 
   return coverDataUrl
@@ -396,13 +403,15 @@ function createRawCoverFallbackImageResponse(coverDataUrl: string): Response | n
 
 async function createPngFallbackImageResponse({
   title,
+  siteTitle,
   coverDataUrl
 }: {
   title: string
+  siteTitle?: string
   coverDataUrl: string
 }): Promise<Response> {
   try {
-    const svg = createSvgFallbackMarkup({ title, coverDataUrl })
+    const svg = createSvgFallbackMarkup({ title, siteTitle, coverDataUrl })
     const { default: sharp } = await import('sharp')
     const png = await sharp(Buffer.from(svg)).png().toBuffer()
     return createPngResponse(png)
@@ -413,6 +422,7 @@ async function createPngFallbackImageResponse({
 
 export async function createBufferedNotionOgImageResponse({
   title,
+  siteTitle = config.title,
   coverDataUrl,
   fontFamily,
   fonts,
@@ -432,9 +442,9 @@ export async function createBufferedNotionOgImageResponse({
   }
 
   try {
-    return await bufferImageResponse(createResponse(renderTitleOgImage({ title, fontFamily }), init))
+    return await bufferImageResponse(createResponse(renderTitleOgImage({ title, siteTitle, fontFamily }), init))
   } catch (error) {
     onTitleRenderError?.(error)
-    return createPngFallbackImageResponse({ title, coverDataUrl })
+    return createPngFallbackImageResponse({ title, siteTitle, coverDataUrl })
   }
 }

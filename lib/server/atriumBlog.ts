@@ -1,12 +1,23 @@
 import 'server-only'
+import dns from 'node:dns'
+import net from 'node:net'
 import type { NotionDocument } from '@jihuayu/notion-type'
-import type { PostData } from '@/lib/notion/filterPublishedPosts'
+import { normalizePostLang, type PostData } from '@/lib/notion/filterPublishedPosts'
 
+try {
+  dns.setDefaultResultOrder('ipv4first')
+  net.setDefaultAutoSelectFamily?.(false)
+} catch {
+  // Ignore if unsupported by the current runtime.
+}
+
+const defaultGlobalFetch = globalThis.fetch
 const DEFAULT_PAGE_SIZE = 100
 const DEFAULT_MAX_TRAVERSAL_ATTEMPTS = 2
 const DEFAULT_REQUEST_TIMEOUT_MS = 10_000
 const DEFAULT_MAX_PAGES_PER_TRAVERSAL = 500
 const DEFAULT_MAX_POSTS_PER_TRAVERSAL = 50_000
+const DEFAULT_MEMORY_CACHE_TTL_MS = 15_000
 
 type AtriumPostKind = 'post' | 'page' | 'all'
 
@@ -68,9 +79,11 @@ export interface AtriumBlogClientOptions {
   env?: Record<string, string | undefined>
   fetchImplementation?: typeof fetch
   maxTraversalAttempts?: number
+  maxRequestAttempts?: number
   requestTimeoutMs?: number
   maxPagesPerTraversal?: number
   maxPostsPerTraversal?: number
+  memoryCacheTtlMs?: number
 }
 
 export class AtriumBlogApiError extends Error {
@@ -135,6 +148,15 @@ function assertPostData(value: unknown, label: string): asserts value is PostDat
 
   if (typeof value.date !== 'number' || !Number.isFinite(value.date)) {
     throw new AtriumBlogResponseError(`Invalid Atrium Blog ${label}: invalid date`)
+  }
+
+  if (value.lang !== undefined && value.lang !== null) {
+    const validString = typeof value.lang === 'string'
+    const validArray = Array.isArray(value.lang) && value.lang.every(item => typeof item === 'string')
+    if (!validString && !validArray) {
+      throw new AtriumBlogResponseError(`Invalid Atrium Blog ${label}.lang`)
+    }
+    value.lang = normalizePostLang(value.lang)
   }
 }
 
@@ -314,20 +336,84 @@ function combineAbortSignals(signal: AbortSignal | undefined, timeoutMs: number)
   }
 }
 
+function isRetryableRequestError(error: unknown, callerSignal?: AbortSignal): boolean {
+  if (callerSignal?.aborted) return false
+  if (error instanceof AtriumBlogResponseError) return false
+  if (error instanceof AtriumBlogApiError) {
+    if (error.code === 'not_ready') return false
+    return error.status === 429 || error.status === 502 || error.status === 503 || error.status === 504
+  }
+  if (error instanceof Error) {
+    return error.name === 'TimeoutError' || error.name === 'TypeError' || error.name === 'AbortError'
+  }
+  return false
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
+
 export function createAtriumBlogClient({
   baseUrl,
   env = process.env,
-  fetchImplementation = fetch,
+  fetchImplementation,
   maxTraversalAttempts = DEFAULT_MAX_TRAVERSAL_ATTEMPTS,
+  maxRequestAttempts,
   requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
   maxPagesPerTraversal = DEFAULT_MAX_PAGES_PER_TRAVERSAL,
-  maxPostsPerTraversal = DEFAULT_MAX_POSTS_PER_TRAVERSAL
+  maxPostsPerTraversal = DEFAULT_MAX_POSTS_PER_TRAVERSAL,
+  memoryCacheTtlMs
 }: AtriumBlogClientOptions = {}): AtriumBlogClient {
+  const resolvedFetch = fetchImplementation || globalThis.fetch
   const normalizedBaseUrl = (baseUrl || getAtriumBlogApiUrl(env)).replace(/\/+$/, '')
   const safeTraversalAttempts = Math.max(1, Math.min(Math.floor(maxTraversalAttempts) || 1, 3))
+  const defaultRequestAttempts = fetchImplementation ? 1 : 4
+  const safeRequestAttempts = Math.max(1, Math.min(Math.floor(maxRequestAttempts ?? defaultRequestAttempts) || 1, 5))
   const safeRequestTimeoutMs = boundedPositiveInteger(requestTimeoutMs, DEFAULT_REQUEST_TIMEOUT_MS, 60_000)
   const safeMaxPagesPerTraversal = boundedPositiveInteger(maxPagesPerTraversal, DEFAULT_MAX_PAGES_PER_TRAVERSAL, 10_000)
   const safeMaxPostsPerTraversal = boundedPositiveInteger(maxPostsPerTraversal, DEFAULT_MAX_POSTS_PER_TRAVERSAL, 1_000_000)
+  const safeMemoryCacheTtlMs = Math.max(0, Math.floor(memoryCacheTtlMs ?? (fetchImplementation ? 0 : DEFAULT_MEMORY_CACHE_TTL_MS)))
+  const inFlightRequests = new Map<string, Promise<unknown>>()
+  const responseCache = new Map<string, { expiresAt: number, value: unknown }>()
+
+  async function executeRequest<T>(
+    url: string,
+    options: AtriumBlogRequestOptions,
+    assertData: (data: unknown) => asserts data is T
+  ): Promise<AtriumEnvelope<T>> {
+    let lastError: unknown
+    for (let attempt = 0; attempt < safeRequestAttempts; attempt += 1) {
+      const requestSignal = combineAbortSignals(options.signal, safeRequestTimeoutMs)
+      try {
+        const response = await resolvedFetch(url, {
+          method: 'GET',
+          cache: 'no-store',
+          headers: { Accept: 'application/json' },
+          signal: requestSignal.signal
+        })
+        const payload = await readJson(response)
+
+        if (!response.ok) {
+          throw parseApiError(payload, response.status)
+        }
+
+        assertEnvelope(payload, assertData)
+        return payload
+      } catch (error) {
+        lastError = error
+        if (attempt + 1 >= safeRequestAttempts || !isRetryableRequestError(error, options.signal)) {
+          throw error
+        }
+        await sleep(150 * (attempt + 1))
+      } finally {
+        // Keep the timeout live until the body has been fully consumed. fetch()
+        // can resolve when headers arrive while a stalled upstream body remains.
+        requestSignal.cleanup()
+      }
+    }
+
+    throw lastError
+  }
 
   async function request<T>(
     path: string,
@@ -335,27 +421,38 @@ export function createAtriumBlogClient({
     options: AtriumBlogRequestOptions,
     assertData: (data: unknown) => asserts data is T
   ): Promise<AtriumEnvelope<T>> {
-    const requestSignal = combineAbortSignals(options.signal, safeRequestTimeoutMs)
-    try {
-      const response = await fetchImplementation(`${normalizedBaseUrl}${path}${searchParams.size ? `?${searchParams.toString()}` : ''}`, {
-        method: 'GET',
-        cache: 'no-store',
-        headers: { Accept: 'application/json' },
-        signal: requestSignal.signal
-      })
-      const payload = await readJson(response)
-
-      if (!response.ok) {
-        throw parseApiError(payload, response.status)
-      }
-
-      assertEnvelope(payload, assertData)
-      return payload
-    } finally {
-      // Keep the timeout live until the body has been fully consumed. fetch()
-      // can resolve when headers arrive while a stalled upstream body remains.
-      requestSignal.cleanup()
+    const url = `${normalizedBaseUrl}${path}${searchParams.size ? `?${searchParams.toString()}` : ''}`
+    if (options.signal) {
+      return executeRequest(url, options, assertData)
     }
+
+    if (safeMemoryCacheTtlMs > 0) {
+      const cached = responseCache.get(url)
+      if (cached && cached.expiresAt > Date.now()) {
+        return cached.value as AtriumEnvelope<T>
+      }
+    }
+
+    const existing = inFlightRequests.get(url) as Promise<AtriumEnvelope<T>> | undefined
+    if (existing) {
+      return existing
+    }
+
+    const promise = executeRequest(url, options, assertData)
+      .then(result => {
+        if (safeMemoryCacheTtlMs > 0) {
+          responseCache.set(url, {
+            expiresAt: Date.now() + safeMemoryCacheTtlMs,
+            value: result
+          })
+        }
+        return result
+      })
+      .finally(() => {
+        inFlightRequests.delete(url)
+      })
+    inFlightRequests.set(url, promise)
+    return promise
   }
 
   const listPosts = async ({
@@ -478,6 +575,19 @@ export function createAtriumBlogClient({
   }
 }
 
+let cachedDefaultClient: { baseUrl: string, client: AtriumBlogClient } | null = null
+
 export function getAtriumBlogClient(): AtriumBlogClient {
-  return createAtriumBlogClient()
+  if (globalThis.fetch !== defaultGlobalFetch) {
+    return createAtriumBlogClient({ fetchImplementation: globalThis.fetch })
+  }
+
+  const baseUrl = getAtriumBlogApiUrl(process.env)
+  if (!cachedDefaultClient || cachedDefaultClient.baseUrl !== baseUrl) {
+    cachedDefaultClient = {
+      baseUrl,
+      client: createAtriumBlogClient({ baseUrl })
+    }
+  }
+  return cachedDefaultClient.client
 }

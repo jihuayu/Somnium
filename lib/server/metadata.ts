@@ -1,14 +1,20 @@
 import type { Metadata } from 'next'
+import { buildLangPath, getDictionary, type SiteLang } from '@/lib/i18n'
 import { config } from '@/lib/server/config'
 import { ogAdapter } from '@jihuayu/notion-type/og'
 
-interface PageMetadataOptions {
+export interface PageMetadataOptions {
   title?: string
   description?: string
   slug?: string
   type?: 'website' | 'article'
   date?: string | number | Date | null
   ogImageUrl?: string
+  lang?: SiteLang
+  hasTranslation?: boolean
+  alternatePath?: string
+  canonicalUrlOverride?: string
+  noIndex?: boolean
 }
 
 const OG_IMAGE_WIDTH = 1200
@@ -30,9 +36,9 @@ function buildSiteOrigin(): string {
   }
 }
 
-function buildSiteUrl(): string {
+function buildSiteUrl(lang: SiteLang = 'zh'): string {
   const root = buildSiteOrigin()
-  const basePath = trimSlashes(config.path || '')
+  const basePath = trimSlashes(buildLangPath(lang, '/', config.path || ''))
   return basePath ? `${root}/${basePath}` : root
 }
 
@@ -41,9 +47,12 @@ function buildPageUrl(siteUrl: string, slug?: string): string {
   return normalizedSlug ? `${siteUrl}/${normalizedSlug}` : siteUrl
 }
 
-export function buildNotionOgImageUrl(pageId: string): string {
+export function buildNotionOgImageUrl(pageId: string, lang: SiteLang = 'zh'): string {
   const routeUrl = new URL('/api/og/notion', buildSiteOrigin())
   routeUrl.searchParams.set('pageId', pageId)
+  if (lang === 'en') {
+    routeUrl.searchParams.set('lang', 'en')
+  }
   routeUrl.searchParams.set('v', buildOgImageVersion())
   return routeUrl.toString()
 }
@@ -81,12 +90,12 @@ function buildTwitterHandle(value: string): string | undefined {
   }
 }
 
-function buildSocialImageDescriptor(url: string, title: string) {
+function buildSocialImageDescriptor(url: string, title: string, siteTitle: string) {
   return {
     url,
     width: OG_IMAGE_WIDTH,
     height: OG_IMAGE_HEIGHT,
-    alt: title || config.title
+    alt: title || siteTitle
   }
 }
 
@@ -99,17 +108,51 @@ function toIsoDate(value: string | number | Date | null | undefined): string | u
   return parsed.toISOString()
 }
 
+function buildHreflangAlternates(
+  relativePath: string | undefined,
+  lang: SiteLang,
+  hasTranslation: boolean
+): Record<string, string> {
+  const zhSiteUrl = buildSiteUrl('zh')
+  const enSiteUrl = buildSiteUrl('en')
+  const zhUrl = buildPageUrl(zhSiteUrl, relativePath)
+  const enUrl = buildPageUrl(enSiteUrl, relativePath)
+
+  if (!hasTranslation) {
+    return lang === 'en'
+      ? { en: enUrl }
+      : { 'zh-CN': zhUrl, 'x-default': zhUrl }
+  }
+
+  return {
+    'zh-CN': zhUrl,
+    en: enUrl,
+    'x-default': zhUrl
+  }
+}
+
 export function buildPageMetadata({
   title,
   description,
   slug,
   type = 'website',
   date,
-  ogImageUrl
+  ogImageUrl,
+  lang = 'zh',
+  hasTranslation = true,
+  alternatePath,
+  canonicalUrlOverride,
+  noIndex = false
 }: PageMetadataOptions = {}): Metadata {
-  const pageTitle = title || config.title
-  const pageDescription = description || config.description
-  const siteUrl = buildSiteUrl()
+  const dict = getDictionary(lang)
+  const siteTitle = lang === 'en' ? dict.site.title : (config.title || dict.site.title)
+  const siteDescription = lang === 'en' ? dict.site.description : (config.description || dict.site.description)
+  const siteAuthor = lang === 'en' ? dict.site.author : (config.author || dict.site.author)
+  const siteLocale = lang === 'en' ? dict.ogLocale : (config.lang || dict.ogLocale)
+
+  const pageTitle = title || siteTitle
+  const pageDescription = description || siteDescription
+  const siteUrl = buildSiteUrl(lang)
   const pageUrl = buildPageUrl(siteUrl, slug)
   const resolvedOgImageUrl = ogImageUrl || ogAdapter.imageUrl.adapt({
     baseUrl: config.ogImageGenerateURL,
@@ -122,7 +165,7 @@ export function buildPageMetadata({
       v: buildOgImageVersion()
     }
   })
-  const socialImage = buildSocialImageDescriptor(resolvedOgImageUrl, pageTitle)
+  const socialImage = buildSocialImageDescriptor(resolvedOgImageUrl, pageTitle, siteTitle)
   const publishedTime = toIsoDate(date)
   const twitterHandle = buildTwitterHandle(config.socialLink || '')
   const ogPayload = ogAdapter.payload.adapt({
@@ -131,30 +174,38 @@ export function buildPageMetadata({
     siteUrl,
     slug,
     type,
-    locale: config.lang,
-    siteName: config.title,
+    locale: siteLocale,
+    siteName: siteTitle,
     images: [socialImage],
-    authors: [config.author],
+    authors: [siteAuthor],
     publishedTime,
     twitterSite: twitterHandle
   })
 
+  const relativeAlternatePath = alternatePath !== undefined ? alternatePath : slug
+  const languages = buildHreflangAlternates(relativeAlternatePath, lang, hasTranslation)
+  const feedPath = buildLangPath(lang, '/feed', config.path || '')
+
   return {
     title: pageTitle,
     description: pageDescription,
-    applicationName: config.title,
-    creator: config.author,
-    publisher: config.title,
+    applicationName: siteTitle,
+    creator: siteAuthor,
+    publisher: siteTitle,
     robots: {
       follow: true,
-      index: true
+      index: !noIndex
     },
     keywords: config.seo.keywords,
     verification: config.seo.googleSiteVerification
       ? { google: config.seo.googleSiteVerification }
       : undefined,
     alternates: {
-      canonical: ogPayload.canonicalUrl || pageUrl
+      canonical: canonicalUrlOverride || ogPayload.canonicalUrl || pageUrl,
+      languages,
+      types: {
+        'application/rss+xml': feedPath
+      }
     },
     openGraph: ogPayload.openGraph as Metadata['openGraph'],
     twitter: {

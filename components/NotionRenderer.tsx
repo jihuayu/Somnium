@@ -5,11 +5,12 @@ import {
 import BaseNotionRenderer from '@/packages/notion-react/src/components/NotionRenderer'
 import type { NotionDocument, PageHrefMap, PagePreviewMap } from '@jihuayu/notion-type'
 import { prepareNotionRenderModel } from '@jihuayu/notion-react/prepare'
+import { getDictionary, type SiteLang } from '@/lib/i18n'
 import { config } from '@/lib/server/config'
 import { resolvePageHref } from '@/lib/notion/pageLinkMap'
 import { highlightCodeToHtml } from '@/lib/server/shiki'
 import { getLinkPreview } from '@/lib/server/linkPreview'
-import { FONTS_MISANS } from '@/consts'
+import { FONTS_EN_SERIF, FONTS_MISANS } from '@/consts'
 import LazyLinkPreviewCard from '@/components/LazyLinkPreviewCard'
 
 interface NotionRendererProps {
@@ -17,31 +18,39 @@ interface NotionRendererProps {
   linkPreviewMap?: LinkPreviewMap
   pageLinkMap?: PageHrefMap
   pagePreviewMap?: PagePreviewMap
+  lang?: SiteLang
 }
 
-function buildRenderOptions(): NotionRenderOptions {
+function buildRenderOptions(lang: SiteLang = 'zh'): NotionRenderOptions {
+  const dict = getDictionary(lang)
   const notionDateMention = config.notionDateMention || {
     display: 'relative',
     includeTime: 'always',
-    absoluteDateFormat: 'YYYY年M月D日',
-    absoluteDateTimeFormat: 'YYYY年M月D日 HH:mm:ss',
+    absoluteDateFormat: dict.dateMention.absoluteDateFormat,
+    absoluteDateTimeFormat: dict.dateMention.absoluteDateTimeFormat,
     relativeStyle: 'short'
   }
 
   return {
-    locale: config.lang,
+    locale: lang === 'en' ? dict.localeCode : (config.lang || dict.localeCode),
     timeZone: config.timezone,
     dateMention: {
       displayMode: notionDateMention.display,
       includeTime: notionDateMention.includeTime,
-      absoluteDateFormat: notionDateMention.absoluteDateFormat,
-      absoluteDateTimeFormat: notionDateMention.absoluteDateTimeFormat,
+      absoluteDateFormat: lang === 'en' ? dict.dateMention.absoluteDateFormat : notionDateMention.absoluteDateFormat,
+      absoluteDateTimeFormat: lang === 'en' ? dict.dateMention.absoluteDateTimeFormat : notionDateMention.absoluteDateTimeFormat,
       relativeStyle: notionDateMention.relativeStyle
     }
   }
 }
 
-export default async function NotionRenderer({ document, linkPreviewMap = {}, pageLinkMap = {}, pagePreviewMap = {} }: NotionRendererProps) {
+export default async function NotionRenderer({
+  document,
+  linkPreviewMap = {},
+  pageLinkMap = {},
+  pagePreviewMap = {},
+  lang = 'zh'
+}: NotionRendererProps) {
   const model = await prepareNotionRenderModel(document, {
     highlightCode: async (source, language) => {
       const highlighted = await highlightCodeToHtml(source, language)
@@ -59,6 +68,8 @@ export default async function NotionRenderer({ document, linkPreviewMap = {}, pa
 
   if (!model) return null
 
+  const fontStack = lang === 'en' ? FONTS_EN_SERIF : FONTS_MISANS
+
   return (
     <BaseNotionRenderer
       model={model}
@@ -67,8 +78,8 @@ export default async function NotionRenderer({ document, linkPreviewMap = {}, pa
           LinkPreviewCard: LazyLinkPreviewCard
         }
       }}
-      renderOptions={buildRenderOptions()}
-      style={{ ['--notion-font-family' as string]: FONTS_MISANS.join(', ') }}
+      renderOptions={buildRenderOptions(lang)}
+      style={{ ['--notion-font-family' as string]: fontStack.join(', ') }}
     />
   )
 }

@@ -1,41 +1,26 @@
-import { config } from '@/lib/server/config'
-import ContainerServer from '@/components/ContainerServer'
-import BlogPostServer from '@/components/BlogPostServer'
-import Pagination from '@/components/Pagination'
-import { getAllPosts } from '@/lib/notion'
+import type { Metadata } from 'next'
+import {
+  buildPaginationMetadata,
+  generatePaginationStaticParams,
+  renderPaginationPage
+} from '@/lib/pages/paginationPage'
 
 export const revalidate = 300
 
 export async function generateStaticParams() {
-  const posts = await getAllPosts({ includePages: false })
-  const totalPosts = posts.length
-  const totalPages = Math.ceil(totalPosts / config.postsPerPage)
-  const paginatedPathsCount = Math.max(0, totalPages - 1)
-  return Array.from({ length: paginatedPathsCount }, (_, i) => ({
-    page: '' + (i + 2)
-  }))
+  return generatePaginationStaticParams('zh')
 }
 
 interface PageProps {
   params: Promise<{ page: string }>
 }
 
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { page } = await params
+  return buildPaginationMetadata(page, 'zh')
+}
+
 export default async function PaginationPage({ params }: PageProps) {
   const { page } = await params
-  const pageNum = Number(page)
-  const posts = await getAllPosts({ includePages: false })
-  const postsToShow = posts.slice(
-    config.postsPerPage * (pageNum - 1),
-    config.postsPerPage * pageNum
-  )
-  const totalPosts = posts.length
-  const showNext = pageNum * config.postsPerPage < totalPosts
-
-  return (
-    <ContainerServer>
-      {postsToShow &&
-        postsToShow.map(post => <BlogPostServer key={post.id} post={post} />)}
-      <Pagination page={pageNum} showNext={showNext} />
-    </ContainerServer>
-  )
+  return renderPaginationPage(page, 'zh')
 }

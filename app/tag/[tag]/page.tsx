@@ -1,27 +1,26 @@
-import { getAllPosts, getAllTagsFromPosts } from '@/lib/notion'
-import SearchLayout from '@/layouts/search'
-import { decodePossiblyEncoded } from '@/lib/url/decodePossiblyEncoded'
+import type { Metadata } from 'next'
+import {
+  buildTagMetadata,
+  generateTagStaticParams,
+  renderTagPage
+} from '@/lib/pages/tagPage'
 
 export const revalidate = 300
 
 export async function generateStaticParams() {
-  const posts = await getAllPosts({ includePages: false })
-  const tags = getAllTagsFromPosts(posts)
-  return Object.keys(tags).map(tag => ({ tag }))
+  return generateTagStaticParams('zh')
 }
 
 interface TagPageProps {
   params: Promise<{ tag: string }>
 }
 
+export async function generateMetadata({ params }: TagPageProps): Promise<Metadata> {
+  const { tag } = await params
+  return buildTagMetadata(tag, 'zh')
+}
+
 export default async function TagPage({ params }: TagPageProps) {
   const { tag } = await params
-  const currentTag = decodePossiblyEncoded(tag)
-  const posts = await getAllPosts({ includePages: false })
-  const tags = getAllTagsFromPosts(posts)
-  const filteredPosts = posts.filter(
-    post => post && post.tags && post.tags.includes(currentTag)
-  )
-
-  return <SearchLayout tags={tags} posts={filteredPosts} currentTag={currentTag} useNotionSearch />
+  return renderTagPage(tag, 'zh')
 }
