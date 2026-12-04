@@ -23,8 +23,8 @@ export const enDictionary: SiteDictionary = {
     SEARCH: 'Search',
     SWITCH_LANG: '中文',
     SWITCH_LANG_LABEL: '切换到中文',
-    UNTRANSLATED_NOTICE: 'This post is not yet available in Chinese',
-    UNTRANSLATED_HOME_CTA: 'Go to Chinese Home →'
+    UNTRANSLATED_NOTICE: '该文章暂无中文译文',
+    UNTRANSLATED_HOME_CTA: '前往中文首页 →'
   },
   pagination: {
     PREV: 'Prev',

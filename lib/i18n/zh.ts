@@ -80,8 +80,8 @@ export const zhDictionary: SiteDictionary = {
     SEARCH: '搜索',
     SWITCH_LANG: 'EN',
     SWITCH_LANG_LABEL: 'Switch to English',
-    UNTRANSLATED_NOTICE: '该文章暂无英文译文',
-    UNTRANSLATED_HOME_CTA: '前往英文首页 →'
+    UNTRANSLATED_NOTICE: 'This post is not yet available in English.',
+    UNTRANSLATED_HOME_CTA: 'Go to English Home →'
   },
   pagination: {
     PREV: '上一页',
