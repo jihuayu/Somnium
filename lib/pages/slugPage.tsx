@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
-import SlugPostClient from '@/app/[slug]/slug-client'
+import SlugPostClient from '@/components/SlugPostClient'
 import ContainerServer from '@/components/ContainerServer'
 import Comments from '@/components/Comments'
 import type { UntranslatedFallbackBanner } from '@/components/Post'
@@ -15,10 +15,12 @@ import {
 } from '@/lib/i18n'
 import { getAllPosts, getPostBlocks } from '@/lib/notion'
 import { filterPostsByLang, normalizePostLang, type PostData } from '@/lib/notion/filterPublishedPosts'
+import { resolvePostVariant } from '@/lib/notion/postTranslations'
 import { buildPageLinkMap, type PageLinkMap } from '@/lib/notion/pageLinkMap'
 import { buildPostPagePreviewMap } from '@/lib/notion/postAdapter'
 import { FIVE_MINUTES_SECONDS } from '@/lib/server/cache'
 import { config } from '@/lib/server/config'
+import PostStructuredData from '@/lib/server/structuredData'
 import { buildNotionOgImageUrl, buildPageMetadata } from '@/lib/server/metadata'
 import { buildSiteAbsoluteUrl, buildSiteOrigin, buildSiteRelativePath } from '@/lib/server/sitemap'
 
@@ -59,12 +61,6 @@ const getCachedPageMaps = unstable_cache(
 const getSlugPageState = cache(async (lang: SiteLang) => {
   const allPosts = await getAllPosts({ includePages: true, lang: 'all' })
   const langPosts = filterPostsByLang(allPosts, lang)
-  const oppositeLang = getOppositeLang(lang)
-  const oppositePosts = filterPostsByLang(allPosts, oppositeLang)
-
-  const postsBySlug = new Map(langPosts.map(post => [post.slug, post] as const))
-  const oppositePostsBySlug = new Map(oppositePosts.map(post => [post.slug, post] as const))
-
   const cachedPageMaps = await getCachedPageMaps(lang)
   const fallbackPageMaps = (
     Object.keys(cachedPageMaps.pageLinkMap).length &&
@@ -83,8 +79,6 @@ const getSlugPageState = cache(async (lang: SiteLang) => {
   return {
     allPosts,
     langPosts,
-    postsBySlug,
-    oppositePostsBySlug,
     pageLinkMap,
     pagePreviewMap
   }
@@ -92,34 +86,8 @@ const getSlugPageState = cache(async (lang: SiteLang) => {
 
 export const resolveSlugPageState = cache(async (slug: string, lang: SiteLang = 'zh') => {
   const state = await getSlugPageState(lang)
-  const primaryPost = state.postsBySlug.get(slug) || null
-  const oppositePost = state.oppositePostsBySlug.get(slug) || null
-
-  if (primaryPost) {
-    const isPage = primaryPost.type?.[0] === 'Page'
-    return {
-      post: primaryPost,
-      isFallback: false,
-      hasTranslation: Boolean(oppositePost) || isPage,
-      pageLinkMap: state.pageLinkMap,
-      pagePreviewMap: state.pagePreviewMap
-    }
-  }
-
-  if (oppositePost) {
-    return {
-      post: oppositePost,
-      isFallback: true,
-      hasTranslation: true,
-      pageLinkMap: state.pageLinkMap,
-      pagePreviewMap: state.pagePreviewMap
-    }
-  }
-
   return {
-    post: null,
-    isFallback: false,
-    hasTranslation: false,
+    ...resolvePostVariant(state.allPosts, slug, lang),
     pageLinkMap: state.pageLinkMap,
     pagePreviewMap: state.pagePreviewMap
   }
@@ -141,37 +109,35 @@ export async function generateSlugStaticParams(lang: SiteLang = 'zh') {
 }
 
 export async function buildSlugMetadata(slug: string, lang: SiteLang = 'zh'): Promise<Metadata> {
-  const { post, isFallback, hasTranslation } = await resolveSlugPageState(slug, lang)
+  const { post, isFallback, translation } = await resolveSlugPageState(slug, lang)
 
   if (!post) return buildPageMetadata({ lang })
 
   const postLang = normalizePostLang(post.lang)
-  const isPage = post.type?.[0] === 'Page'
-  const isUntranslatedPostFallback = isFallback && !isPage
-  const canonicalUrlOverride = isUntranslatedPostFallback
+  const canonicalUrlOverride = isFallback
     ? buildSiteAbsoluteUrl(
         buildSiteOrigin(config.link || ''),
-        buildSiteRelativePath('', buildLangPath(postLang, `/${post.slug}`, config.path || ''))
+        buildSiteRelativePath('', buildLangPath(postLang, `/${encodeURIComponent(post.slug)}`, config.path || ''))
       )
     : undefined
 
   return buildPageMetadata({
     title: post.title,
     description: post.summary,
-    slug: post.slug,
-    type: 'article',
+    slug: encodeURIComponent(post.slug),
+    type: post.type?.[0] === 'Post' ? 'article' : 'website',
     date: post.date,
-    ogImageUrl: buildNotionOgImageUrl(post.id, lang),
+    ogImageUrl: buildNotionOgImageUrl(post.id, postLang),
     lang,
-    hasTranslation: !isUntranslatedPostFallback && hasTranslation,
-    alternatePath: post.slug,
+    hasTranslation: Boolean(translation),
+    translatedPath: translation ? encodeURIComponent(translation.slug) : undefined,
     canonicalUrlOverride,
-    noIndex: isUntranslatedPostFallback
+    noIndex: isFallback
   })
 }
 
 export async function renderSlugPage(slug: string, lang: SiteLang = 'zh') {
-  const { post, isFallback, hasTranslation, pageLinkMap, pagePreviewMap } = await resolveSlugPageState(slug, lang)
+  const { post, isFallback, translation, pageLinkMap, pagePreviewMap } = await resolveSlugPageState(slug, lang)
 
   if (!post) notFound()
 
@@ -187,7 +153,7 @@ export async function renderSlugPage(slug: string, lang: SiteLang = 'zh') {
   const untranslatedFallback: UntranslatedFallbackBanner | null = isFallback && !isPage
     ? {
         message: dict.post.UNTRANSLATED_FALLBACK_BANNER,
-        originalHref: buildLangPath(getOppositeLang(lang), `/${post.slug}`, basePath),
+        originalHref: buildLangPath(normalizePostLang(post.lang), `/${encodeURIComponent(post.slug)}`, basePath),
         originalLabel: dict.post.UNTRANSLATED_ORIGINAL_LINK,
         homeHref: homePath,
         homeLabel: dict.post.UNTRANSLATED_HOME_LINK
@@ -200,9 +166,12 @@ export async function renderSlugPage(slug: string, lang: SiteLang = 'zh') {
       title={post.title}
       fullWidth={fullWidth}
       lang={lang}
-      switchPath={`/${post.slug}`}
-      hasTranslation={hasTranslation}
+      switchPath={`/${encodeURIComponent(translation?.slug || post.slug)}`}
+      hasTranslation={Boolean(translation)}
     >
+      {!isFallback && (!isPage || post.slug === 'about') && (
+        <PostStructuredData post={post} lang={lang} />
+      )}
       <SlugPostClient
         post={post}
         document={document}

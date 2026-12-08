@@ -40,11 +40,6 @@ export default async function ContainerServer({
 
   return (
     <div id="top">
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `document.documentElement.lang=${JSON.stringify(dict.htmlLang)};`
-        }}
-      />
       <div className={`wrapper ${config.font === 'serif' ? 'font-serif' : 'font-sans'}`}>
         <Header
           navBarTitle={layout === 'blog' ? title || siteTitle : null}

@@ -13,7 +13,7 @@ export function GET() {
   const body = [
     'User-agent: *',
     'Allow: /',
-    'Content-Signal: ai-train=no, search=yes, ai-input=no',
+    'Content-Signal: search=yes, ai-input=yes, ai-train=yes',
     '',
     `Host: ${siteOrigin}`,
     `Sitemap: ${sitemap}`,

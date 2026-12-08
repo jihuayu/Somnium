@@ -1,5 +1,7 @@
 import { getArticleContentMaxWidthClass } from '@/consts'
-import { getDictionary, type SiteLang } from '@/lib/i18n'
+import Link from 'next/link'
+import { directoryLabels } from '@/lib/blog-directories'
+import { buildLangPath, getDictionary, type SiteLang } from '@/lib/i18n'
 import { config } from '@/lib/server/config'
 
 interface FooterServerProps {
@@ -24,6 +26,10 @@ export default function FooterServer({ fullWidth, lang = 'zh' }: FooterServerPro
           <p>
             © {author} {since === currentYear || !since ? currentYear : `${since} - ${currentYear}`}
           </p>
+          <nav aria-label={lang === 'en' ? 'Footer' : '页脚'} className="flex gap-x-4">
+            <Link className="hover:underline" href={buildLangPath(lang, '/posts', config.path)}>{directoryLabels[lang].posts}</Link>
+            <Link className="hover:underline" href={buildLangPath(lang, '/projects', config.path)}>{directoryLabels[lang].projects}</Link>
+          </nav>
         </div>
       </div>
     </div>

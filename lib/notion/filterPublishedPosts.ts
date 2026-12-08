@@ -15,6 +15,8 @@ export interface PostData {
   formats: PostFormat[]
   fullWidth: boolean
   date: number
+  updatedAt?: string
+  workId?: string
   lang?: PostLang
 }
 

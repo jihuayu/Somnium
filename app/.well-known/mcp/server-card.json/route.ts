@@ -36,6 +36,7 @@ function buildServerCard() {
         properties: {
           q: { type: 'string', description: 'Search query.' },
           tag: { type: 'string', description: 'Optional tag filter.' },
+          lang: { type: 'string', enum: ['zh', 'en', 'all'], default: 'all' },
           limit: { type: 'integer', minimum: 1, maximum: 50, default: 10 }
         },
         required: ['q'],
@@ -44,10 +45,12 @@ function buildServerCard() {
     },
     {
       name: 'list_blog_tags',
-      description: 'List public blog tags and post counts.',
+      description: 'List public blog tags and post counts, optionally filtered by language.',
       inputSchema: {
         type: 'object',
-        properties: {},
+        properties: {
+          lang: { type: 'string', enum: ['zh', 'en', 'all'], default: 'all' }
+        },
         additionalProperties: false
       }
     },

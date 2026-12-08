@@ -13,8 +13,20 @@ const post = {
   status: ['Published'],
   formats: [],
   fullWidth: false,
-  date: 1770000000000
+  date: 1770000000000,
+  updatedAt: '2026-03-12T00:00:00.000Z',
+  lang: 'zh',
+  workId: 'fixture-work'
 }
+
+const translatedPost = {
+  ...post,
+  id: 'fixture-post-en',
+  title: 'English fixture post',
+  slug: 'english-fixture-post',
+  lang: 'en'
+}
+const posts = [post, translatedPost]
 
 const document = {
   pageId: post.id,
@@ -54,7 +66,7 @@ const server = createServer((req, res) => {
   const path = url.pathname.slice(basePath.length)
   if (path === '/posts') {
     const kind = url.searchParams.get('kind') || 'post'
-    writeJson(res, 200, envelope(kind === 'page' ? [] : [post]))
+    writeJson(res, 200, envelope(kind === 'page' ? [] : posts))
     return
   }
   if (path === '/posts/by-slug') {
@@ -65,8 +77,9 @@ const server = createServer((req, res) => {
     writeJson(res, 200, envelope(post))
     return
   }
-  if (path === '/posts/' + post.id + '/document') {
-    writeJson(res, 200, envelope(document))
+  const target = posts.find(candidate => path === '/posts/' + candidate.id + '/document')
+  if (target) {
+    writeJson(res, 200, envelope({ ...document, pageId: target.id }))
     return
   }
   if (path === '/posts/' + post.id + '/og') {

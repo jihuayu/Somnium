@@ -21,12 +21,24 @@ export function GET() {
     },
     servers: [{ url: buildSiteOrigin(config.link || '') }],
     paths: {
+      '/api/posts': {
+        get: {
+          summary: 'List canonical, published blog posts',
+          parameters: [
+            { name: 'lang', in: 'query', schema: { type: 'string', enum: ['zh', 'en', 'all'], default: 'all' } },
+            { name: 'offset', in: 'query', schema: { type: 'integer', minimum: 0, default: 0 } },
+            { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100, default: 50 } }
+          ],
+          responses: { '200': { description: 'Published posts and nextOffset, null on the final page' } }
+        }
+      },
       '/api/search': {
         get: {
           summary: 'Search published blog posts',
           parameters: [
             { name: 'q', in: 'query', required: true, schema: { type: 'string', minLength: 1 } },
             { name: 'tag', in: 'query', required: false, schema: { type: 'string' } },
+            { name: 'lang', in: 'query', required: false, schema: { type: 'string', enum: ['zh', 'en', 'all'], default: 'all' } },
             { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 50, default: 20 } }
           ],
           responses: { '200': { description: 'Search results' } }
@@ -35,6 +47,9 @@ export function GET() {
       '/api/tags': {
         get: {
           summary: 'List published blog tags',
+          parameters: [
+            { name: 'lang', in: 'query', required: false, schema: { type: 'string', enum: ['zh', 'en', 'all'], default: 'all' } }
+          ],
           responses: { '200': { description: 'Tag counts keyed by tag name' } }
         }
       },
@@ -42,6 +57,12 @@ export function GET() {
         get: {
           summary: 'Health check',
           responses: { '200': { description: 'Service health' } }
+        }
+      },
+      '/en/feed': {
+        get: {
+          summary: 'English RSS feed',
+          responses: { '200': { description: 'RSS XML feed' } }
         }
       },
       '/feed': {

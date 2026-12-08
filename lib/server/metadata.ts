@@ -13,6 +13,7 @@ export interface PageMetadataOptions {
   lang?: SiteLang
   hasTranslation?: boolean
   alternatePath?: string
+  translatedPath?: string
   canonicalUrlOverride?: string
   noIndex?: boolean
 }
@@ -36,13 +37,13 @@ function buildSiteOrigin(): string {
   }
 }
 
-function buildSiteUrl(lang: SiteLang = 'zh'): string {
+export function buildSiteUrl(lang: SiteLang = 'zh'): string {
   const root = buildSiteOrigin()
   const basePath = trimSlashes(buildLangPath(lang, '/', config.path || ''))
   return basePath ? `${root}/${basePath}` : root
 }
 
-function buildPageUrl(siteUrl: string, slug?: string): string {
+export function buildPageUrl(siteUrl: string, slug?: string): string {
   const normalizedSlug = trimSlashes(slug || '')
   return normalizedSlug ? `${siteUrl}/${normalizedSlug}` : siteUrl
 }
@@ -99,7 +100,7 @@ function buildSocialImageDescriptor(url: string, title: string, siteTitle: strin
   }
 }
 
-function toIsoDate(value: string | number | Date | null | undefined): string | undefined {
+export function toIsoDate(value: string | number | Date | null | undefined): string | undefined {
   if (value === null || value === undefined) return undefined
 
   const parsed = value instanceof Date ? value : new Date(value)
@@ -111,12 +112,13 @@ function toIsoDate(value: string | number | Date | null | undefined): string | u
 function buildHreflangAlternates(
   relativePath: string | undefined,
   lang: SiteLang,
-  hasTranslation: boolean
+  hasTranslation: boolean,
+  translatedPath?: string
 ): Record<string, string> {
   const zhSiteUrl = buildSiteUrl('zh')
   const enSiteUrl = buildSiteUrl('en')
-  const zhUrl = buildPageUrl(zhSiteUrl, relativePath)
-  const enUrl = buildPageUrl(enSiteUrl, relativePath)
+  const zhUrl = buildPageUrl(zhSiteUrl, lang === 'en' ? translatedPath ?? relativePath : relativePath)
+  const enUrl = buildPageUrl(enSiteUrl, lang === 'zh' ? translatedPath ?? relativePath : relativePath)
 
   if (!hasTranslation) {
     return lang === 'en'
@@ -141,6 +143,7 @@ export function buildPageMetadata({
   lang = 'zh',
   hasTranslation = true,
   alternatePath,
+  translatedPath,
   canonicalUrlOverride,
   noIndex = false
 }: PageMetadataOptions = {}): Metadata {
@@ -183,11 +186,11 @@ export function buildPageMetadata({
   })
 
   const relativeAlternatePath = alternatePath !== undefined ? alternatePath : slug
-  const languages = buildHreflangAlternates(relativeAlternatePath, lang, hasTranslation)
+  const languages = noIndex ? undefined : buildHreflangAlternates(relativeAlternatePath, lang, hasTranslation, translatedPath)
   const feedPath = buildLangPath(lang, '/feed', config.path || '')
 
   return {
-    title: pageTitle,
+    title: title && !title.includes(siteTitle) ? `${title} · ${siteTitle}` : pageTitle,
     description: pageDescription,
     applicationName: siteTitle,
     creator: siteAuthor,

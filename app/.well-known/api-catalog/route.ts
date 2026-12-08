@@ -15,6 +15,12 @@ export function GET() {
   return new NextResponse(JSON.stringify({
     linkset: [
       {
+        anchor: absolute('/api/posts'),
+        'service-desc': [{ href: absolute('/.well-known/openapi.json'), type: 'application/openapi+json' }],
+        'service-doc': [{ href: absolute('/docs/api'), type: 'text/markdown' }],
+        status: [{ href: absolute('/api/health'), type: 'application/json' }]
+      },
+      {
         anchor: absolute('/api/search'),
         'service-desc': [{ href: absolute('/.well-known/openapi.json'), type: 'application/openapi+json' }],
         'service-doc': [{ href: absolute('/docs/api'), type: 'text/markdown' }],

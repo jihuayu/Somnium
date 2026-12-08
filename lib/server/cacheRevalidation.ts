@@ -139,15 +139,17 @@ function buildSiteRevalidationPaths(): string[] {
   return [
     sitePath(''),
     sitePath('search'),
+    sitePath('posts'),
     sitePath('feed'),
     sitePath('sitemap.xml'),
     sitePath('api/tags'),
     sitePath('api/og/notion'),
-    sitePath('[slug]'),
-    sitePath('page/[page]'),
-    sitePath('tag/[tag]'),
+    sitePath('(zh)/[slug]'),
+    sitePath('(zh)/page/[page]'),
+    sitePath('(zh)/tag/[tag]'),
     sitePath('en'),
     sitePath('en/search'),
+    sitePath('en/posts'),
     sitePath('en/feed'),
     sitePath('en/[slug]'),
     sitePath('en/page/[page]'),
@@ -192,6 +194,9 @@ export function buildAtriumCacheRevalidationTargets(notification: AtriumCacheRev
     if (change.kind === 'content') {
       paths.add(sitePath('feed'))
       paths.add(sitePath('en/feed'))
+      paths.add(sitePath('sitemap.xml'))
+      tags.add('sitemap')
+      tags.add('atrium-blog-posts')
     } else {
       needsCollectionRefresh = true
       for (const tag of ATRIUM_BLOG_COLLECTION_CACHE_TAGS) tags.add(tag)
