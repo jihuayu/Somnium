@@ -19,6 +19,7 @@ interface NotionRendererProps {
   pageLinkMap?: PageHrefMap
   pagePreviewMap?: PagePreviewMap
   lang?: SiteLang
+  className?: string
 }
 
 function buildRenderOptions(lang: SiteLang = 'zh'): NotionRenderOptions {
@@ -49,7 +50,8 @@ export default async function NotionRenderer({
   linkPreviewMap = {},
   pageLinkMap = {},
   pagePreviewMap = {},
-  lang = 'zh'
+  lang = 'zh',
+  className
 }: NotionRendererProps) {
   const model = await prepareNotionRenderModel(document, {
     highlightCode: async (source, language) => {
@@ -73,6 +75,7 @@ export default async function NotionRenderer({
   return (
     <BaseNotionRenderer
       model={model}
+      className={className}
       components={{
         leaves: {
           LinkPreviewCard: LazyLinkPreviewCard

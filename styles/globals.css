@@ -227,7 +227,7 @@ nav {
 
 /* Header/Footer width transition: animate when crossing wide↔normal boundary */
 :root {
-  --header-normal-max-width: 48rem;
+  --header-normal-max-width: 50.6rem;
 }
 
 html[lang="en"],
@@ -236,13 +236,13 @@ html[lang^="en-"] {
 }
 
 @keyframes header-width-wide {
-  from { max-width: var(--header-normal-max-width, 48rem); }
+  from { max-width: var(--header-normal-max-width, 50.6rem); }
   to { max-width: 60rem; }
 }
 
 @keyframes header-width-normal {
   from { max-width: 60rem; }
-  to { max-width: var(--header-normal-max-width, 48rem); }
+  to { max-width: var(--header-normal-max-width, 50.6rem); }
 }
 
 .notion-header-anim-wide {
@@ -253,11 +253,32 @@ html[lang^="en-"] {
   animation: header-width-normal 300ms ease-out;
 }
 
-/* Keep lines within a Chinese paragraph closer than separate paragraphs. */
-.post-content:lang(zh) > .notion > div > p.notion-text {
-  line-height: 1.55;
-  margin-block: 0.95em;
-  letter-spacing: normal;
+.notion.article-body {
+  --no-leading: 1.6;
+  --notion-text-color: #37352f;
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
+    "Microsoft YaHei",
+    "Noto Sans CJK SC",
+    sans-serif;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: var(--no-leading);
+  letter-spacing: 0;
+  max-width: 38em;
+  margin-inline: auto;
+  overflow-wrap: break-word;
+  text-align: start;
+}
+
+.notion.article-body-wide {
+  max-width: none;
+}
+
+.article-body p {
+  margin: 0 0 1em;
 }
 
 /* somnium-comments: minimal prose styling for rendered comment Markdown.

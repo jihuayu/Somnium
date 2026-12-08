@@ -63,6 +63,7 @@ export default function Post(props: PostProps) {
   const localeCode = lang === 'en' ? dict.localeCode : (config.lang || dict.localeCode)
   const basePath = config.path || ''
   const contentWidthClass = getArticleContentMaxWidthClass(fullWidth, contentLang)
+  const usesChineseTypography = contentLang === 'zh'
   const isPage = post.type[0] === 'Page'
   const hasTitle = typeof post.title === 'string' && post.title.trim().length > 0
 
@@ -128,14 +129,15 @@ export default function Post(props: PostProps) {
           )}
         </nav>
       )}
-      <div className={cn('self-stretch relative', isPage ? hasTitle && 'mt-4 md:mt-6' : '-mt-4')}>
-        <div className={`post-content mx-auto w-full ${contentWidthClass} px-4`} lang={getDictionary(contentLang).htmlLang}>
+      <div className={cn('self-stretch relative', isPage ? hasTitle && 'mt-4 md:mt-6' : !usesChineseTypography && '-mt-4')}>
+        <div className={`mx-auto w-full ${contentWidthClass} px-4`} lang={getDictionary(contentLang).htmlLang}>
           <NotionRenderer
             document={document}
             linkPreviewMap={linkPreviewMap}
             pageLinkMap={pageLinkMap}
             pagePreviewMap={pagePreviewMap}
             lang={contentLang}
+            className={usesChineseTypography ? cn('article-body', fullWidth && 'article-body-wide') : undefined}
           />
         </div>
         {!fullWidth && (
