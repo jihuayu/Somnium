@@ -227,7 +227,7 @@ nav {
 
 /* Header/Footer width transition: animate when crossing wide↔normal boundary */
 :root {
-  --header-normal-max-width: 50.6rem;
+  --header-normal-max-width: 48rem;
 }
 
 html[lang="en"],
@@ -236,13 +236,13 @@ html[lang^="en-"] {
 }
 
 @keyframes header-width-wide {
-  from { max-width: var(--header-normal-max-width, 50.6rem); }
+  from { max-width: var(--header-normal-max-width, 48rem); }
   to { max-width: 60rem; }
 }
 
 @keyframes header-width-normal {
   from { max-width: 60rem; }
-  to { max-width: var(--header-normal-max-width, 50.6rem); }
+  to { max-width: var(--header-normal-max-width, 48rem); }
 }
 
 .notion-header-anim-wide {
@@ -251,6 +251,13 @@ html[lang^="en-"] {
 
 .notion-header-anim-normal {
   animation: header-width-normal 300ms ease-out;
+}
+
+/* Keep lines within a Chinese paragraph closer than separate paragraphs. */
+.post-content:lang(zh) > .notion > div > p.notion-text {
+  line-height: 1.55;
+  margin-block: 0.95em;
+  letter-spacing: normal;
 }
 
 /* somnium-comments: minimal prose styling for rendered comment Markdown.

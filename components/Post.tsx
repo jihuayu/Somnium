@@ -129,7 +129,7 @@ export default function Post(props: PostProps) {
         </nav>
       )}
       <div className={cn('self-stretch relative', isPage ? hasTitle && 'mt-4 md:mt-6' : '-mt-4')}>
-        <div className={`mx-auto w-full ${contentWidthClass} px-4`}>
+        <div className={`post-content mx-auto w-full ${contentWidthClass} px-4`} lang={getDictionary(contentLang).htmlLang}>
           <NotionRenderer
             document={document}
             linkPreviewMap={linkPreviewMap}
