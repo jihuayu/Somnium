@@ -86,14 +86,14 @@ export const FONTS_EN_SERIF = [
   'serif'
 ]
 
-// Tailwind max-width class used by Chinese article content containers (~42 CJK chars/line).
-export const ARTICLE_CONTENT_MAX_WIDTH_CLASS = 'max-w-[50.6rem]'
+// Tailwind max-width class used by Chinese article content containers (~43 CJK chars/line).
+export const ARTICLE_CONTENT_MAX_WIDTH_CLASS = 'max-w-[48rem]'
 // Tailwind max-width class used by English article content containers (~66 Latin chars/line).
 export const ARTICLE_EN_CONTENT_MAX_WIDTH_CLASS = 'max-w-[44rem]'
 // Tailwind max-width class used by Notion wide-page article containers.
 export const ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS = 'max-w-[60rem]'
 // Half of the Chinese article content width, in rem, used to compute TOC horizontal anchor.
-export const ARTICLE_CONTENT_HALF_WIDTH_REM = 25.3
+export const ARTICLE_CONTENT_HALF_WIDTH_REM = 24
 // Half of the English article content width, in rem, used to compute TOC horizontal anchor.
 export const ARTICLE_EN_CONTENT_HALF_WIDTH_REM = 22
 // Horizontal gap between article content and TOC, in rem.
