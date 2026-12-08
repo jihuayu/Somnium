@@ -267,14 +267,8 @@ html[lang^="en-"] {
   font-weight: 400;
   line-height: var(--no-leading);
   letter-spacing: 0;
-  max-width: 38em;
-  margin-inline: auto;
   overflow-wrap: break-word;
   text-align: start;
-}
-
-.notion.article-body-wide {
-  max-width: none;
 }
 
 .article-body p {

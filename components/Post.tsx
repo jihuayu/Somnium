@@ -137,7 +137,7 @@ export default function Post(props: PostProps) {
             pageLinkMap={pageLinkMap}
             pagePreviewMap={pagePreviewMap}
             lang={contentLang}
-            className={usesChineseTypography ? cn('article-body', fullWidth && 'article-body-wide') : undefined}
+            className={usesChineseTypography ? 'article-body' : undefined}
           />
         </div>
         {!fullWidth && (
