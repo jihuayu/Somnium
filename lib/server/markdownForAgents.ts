@@ -1,10 +1,12 @@
+import { blogProjects, directoryLabels } from '@/lib/blog-directories'
 import { buildLangPath, getDictionary, resolveCanonicalTag, type SiteLang } from '@/lib/i18n'
 import { config } from '@/lib/server/config'
 import { buildSiteAbsoluteUrl, buildSiteOrigin, buildSiteRelativePath } from '@/lib/server/sitemap'
 import { getAllPosts, getAllTagsFromPosts, getPostBlocks } from '@/lib/notion'
 import { formatDate } from '@/lib/formatDate'
 import { decodePossiblyEncoded } from '@/lib/url/decodePossiblyEncoded'
-import type { PostData } from '@/lib/notion/filterPublishedPosts'
+import { resolvePostVariant } from '@/lib/notion/postTranslations'
+import { normalizePostLang, type PostData } from '@/lib/notion/filterPublishedPosts'
 import type { NotionBlock, NotionDocument, NotionRichText } from '@jihuayu/notion-type'
 
 function absolute(path: string, lang: SiteLang = 'zh'): string {
@@ -166,7 +168,7 @@ function documentToMarkdown(document: NotionDocument): string {
 function postListMarkdown(posts: PostData[], lang: SiteLang = 'zh'): string[] {
   const dict = getDictionary(lang)
   return posts.flatMap(post => [
-    `- [${escapeMarkdown(post.title)}](${absolute(`/${post.slug}`, lang)}) — ${formatDate(post.date, dict.localeCode, config.timezone)}`,
+    `- [${escapeMarkdown(post.title)}](${absolute(`/${encodeURIComponent(post.slug)}`, lang)}) — ${formatDate(post.date, dict.localeCode, config.timezone)}`,
     post.summary ? `  ${escapeMarkdown(post.summary)}` : ''
   ].filter(Boolean))
 }
@@ -192,6 +194,7 @@ async function homeMarkdown(lang: SiteLang = 'zh'): Promise<string> {
     '',
     '## Agent resources',
     '',
+    '- [Site reading guide](/llms.txt)',
     '- [API catalog](/.well-known/api-catalog)',
     '- [OpenAPI description](/.well-known/openapi.json)',
     '- [API documentation](/docs/api)',
@@ -261,14 +264,12 @@ async function searchMarkdown(lang: SiteLang = 'zh'): Promise<string> {
 }
 
 async function postMarkdown(slug: string, lang: SiteLang = 'zh'): Promise<string | null> {
-  const dict = getDictionary(lang)
-  const posts = await getAllPosts({ includePages: true, lang })
-  let post = posts.find(row => row.slug === slug)
-  if (!post && lang === 'en') {
-    const allPosts = await getAllPosts({ includePages: true, lang: 'all' })
-    post = allPosts.find(row => row.slug === slug)
-  }
+  const posts = await getAllPosts({ includePages: true, lang: 'all' })
+  const { post, translation, isFallback } = resolvePostVariant(posts, slug, lang)
   if (!post) return null
+
+  const contentLang = normalizePostLang(post.lang)
+  const dict = getDictionary(contentLang)
   const document = await getPostBlocks(post.id)
   if (!document) return null
   const body = documentToMarkdown(document)
@@ -276,14 +277,17 @@ async function postMarkdown(slug: string, lang: SiteLang = 'zh'): Promise<string
     `# ${escapeMarkdown(post.title)}`,
     '',
     `Published: ${formatDate(post.date, dict.localeCode, config.timezone)}`,
+    `Language: ${dict.htmlLang}`,
+    isFallback ? 'Showing the original because no version exists at the requested URL.' : null,
+    translation ? `Translation: ${absolute(`/${encodeURIComponent(translation.slug)}`, normalizePostLang(translation.lang))}` : null,
     post.tags?.length ? `Tags: ${post.tags.map(escapeMarkdown).join(', ')}` : '',
     '',
     post.summary ? `> ${escapeMarkdown(post.summary)}` : '',
     '',
     body,
     '',
-    `Canonical URL: ${absolute(`/${post.slug}`, lang)}`
-  ].filter(line => line !== '').join('\n')
+    `Canonical URL: ${absolute(`/${encodeURIComponent(post.slug)}`, contentLang)}`
+  ].filter(line => line !== null).join('\n')
 }
 
 export async function markdownForAgentPath(path: string[] = []): Promise<string | null> {
@@ -299,6 +303,17 @@ export async function markdownForAgentPath(path: string[] = []): Promise<string 
   if (normalizedPath[0] === 'page' && normalizedPath.length === 2) return paginatedMarkdown(Number(normalizedPath[1]), lang)
   if (normalizedPath[0] === 'tag' && normalizedPath.length === 2) return tagMarkdown(normalizedPath[1], lang)
   if (normalizedPath[0] === 'search' && normalizedPath.length === 1) return searchMarkdown(lang)
+  if (normalizedPath.length === 1 && normalizedPath[0] === 'posts') {
+    const posts = await getAllPosts({ includePages: false, lang })
+    return [`# ${directoryLabels[lang].posts}`, '', ...postListMarkdown(posts, lang)].join('\n')
+  }
+  if (normalizedPath.length === 1 && normalizedPath[0] === 'projects') {
+    return [
+      `# ${directoryLabels[lang].projects}`,
+      '',
+      ...blogProjects.map(project => `- [${project.name}](${project.url}): ${project[lang]}`)
+    ].join('\n')
+  }
   if (normalizedPath.length === 1) return postMarkdown(decodePossiblyEncoded(normalizedPath[0]), lang)
   return null
 }

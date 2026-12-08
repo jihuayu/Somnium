@@ -12,6 +12,7 @@ test('buildSitemapEntries includes site routes and excludes api routes', () => {
         id: 'post-1',
         title: 'Post 1',
         slug: 'post-1',
+        updatedAt: '2026-03-11T03:04:05.000Z',
         summary: '',
         tags: ['技术'],
         type: ['Post'],
@@ -71,6 +72,9 @@ test('buildSitemapEntries includes site routes and excludes api routes', () => {
   assert.ok(urls.includes('https://example.com/page/2'))
   assert.ok(urls.includes('https://example.com/tag/%E6%8A%80%E6%9C%AF'))
   assert.equal(urls.some(url => url.includes('/api/')), false)
+  assert.equal(entries.find(entry => entry.url === 'https://example.com/post-1')?.lastModified?.valueOf(), Date.parse('2026-03-11T03:04:05.000Z'))
+  assert.equal(entries.find(entry => entry.url === 'https://example.com/about')?.lastModified, undefined)
+  assert.equal(entries.find(entry => entry.url === 'https://example.com')?.lastModified, undefined)
 })
 
 test('buildSitemapEntries prefixes configured basePath', () => {

@@ -7,6 +7,7 @@ import Script from 'next/script'
 import { IBM_Plex_Sans, Noto_Serif_SC, Source_Serif_4 } from 'next/font/google'
 import { config } from '@/lib/server/config'
 import { buildPageMetadata } from '@/lib/server/metadata'
+import { getDictionary, type SiteLang } from '@/lib/i18n'
 import { prepareDayjs } from '@/lib/dayjs'
 import cn from 'classnames'
 
@@ -35,9 +36,9 @@ const sourceSerif4 = Source_Serif_4({
   variable: '--font-source-serif-4'
 })
 
-const defaultMetadata = buildPageMetadata()
-
-const webMcpScript = `(() => {
+function buildWebMcpScript(lang: SiteLang) {
+  const homepage = lang === 'en' ? '/.well-known/home.md/en' : '/.well-known/home.md'
+  return `(() => {
   const modelContext = navigator.modelContext;
   if (!modelContext) return;
 
@@ -50,14 +51,16 @@ const webMcpScript = `(() => {
         properties: {
           q: { type: 'string', description: 'Search query.' },
           tag: { type: 'string', description: 'Optional tag filter.' },
+          lang: { type: 'string', enum: ['zh', 'en', 'all'], default: 'all' },
           limit: { type: 'integer', minimum: 1, maximum: 50, default: 10 }
         },
         required: ['q'],
         additionalProperties: false
       },
-      execute: async ({ q, tag = '', limit = 10 } = {}) => {
+      execute: async ({ q, tag = '', lang = 'all', limit = 10 } = {}) => {
         const params = new URLSearchParams({
           q: String(q || ''),
+          lang: String(lang),
           limit: String(Math.max(1, Math.min(Number(limit) || 10, 50)))
         });
         if (tag) params.set('tag', String(tag));
@@ -72,11 +75,14 @@ const webMcpScript = `(() => {
       description: 'List public blog tags and their post counts.',
       inputSchema: {
         type: 'object',
-        properties: {},
+        properties: {
+          lang: { type: 'string', enum: ['zh', 'en', 'all'], default: 'all' }
+        },
         additionalProperties: false
       },
-      execute: async () => {
-        const response = await fetch('/api/tags', {
+      execute: async ({ lang = 'all' } = {}) => {
+        const params = new URLSearchParams({ lang: String(lang) });
+        const response = await fetch('/api/tags?' + params.toString(), {
           headers: { accept: 'application/json' }
         });
         return response.json();
@@ -91,7 +97,7 @@ const webMcpScript = `(() => {
         additionalProperties: false
       },
       execute: async () => {
-        const response = await fetch('/', {
+        const response = await fetch(${JSON.stringify(homepage)}, {
           headers: { accept: 'text/markdown' }
         });
         return {
@@ -120,6 +126,7 @@ const webMcpScript = `(() => {
     window.addEventListener('pagehide', () => controller.abort(), { once: true });
   }
 })();`
+}
 
 function sanitizeThemeColor(value: string, fallback: string): string {
   const normalized = `${value || ''}`.trim()
@@ -128,24 +135,22 @@ function sanitizeThemeColor(value: string, fallback: string): string {
     : fallback
 }
 
-export const metadata: Metadata = {
-  ...defaultMetadata,
-  icons: {
-    icon: [{ url: '/favicon.svg', type: 'image/svg+xml', sizes: 'any' }],
-    apple: [{ url: '/favicon-180.png', type: 'image/png', sizes: '180x180' }]
-  },
-  alternates: {
-    ...defaultMetadata.alternates,
-    types: {
-      'application/rss+xml': '/feed'
+export function buildRootMetadata(lang: SiteLang): Metadata {
+  return {
+    ...buildPageMetadata({ lang }),
+    icons: {
+      icon: [{ url: '/favicon.svg', type: 'image/svg+xml', sizes: 'any' }],
+      apple: [{ url: '/favicon-180.png', type: 'image/png', sizes: '180x180' }]
     }
   }
 }
 
-export default async function RootLayout({
+export default function SiteDocument({
   children,
+  lang,
 }: {
   children: React.ReactNode
+  lang: SiteLang
 }) {
   prepareDayjs(config.timezone)
 
@@ -178,7 +183,7 @@ export default async function RootLayout({
   })();`
 
   return (
-    <html lang={config.lang} className={cn(colorSchemeClass, ibmPlexSans.variable, notoSerifSC.variable, sourceSerif4.variable)} suppressHydrationWarning>
+    <html lang={lang === 'en' ? getDictionary(lang).htmlLang : config.lang} className={cn(colorSchemeClass, ibmPlexSans.variable, notoSerifSC.variable, sourceSerif4.variable)} suppressHydrationWarning>
       <head>
         {config.appearance === 'auto' ? (
           <>
@@ -224,7 +229,7 @@ export default async function RootLayout({
           {themeBootstrapScript}
         </Script>
         <Script id="webmcp-tools" strategy="afterInteractive">
-          {webMcpScript}
+          {buildWebMcpScript(lang)}
         </Script>
       </head>
       <body className="bg-day dark:bg-night">

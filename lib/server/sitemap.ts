@@ -54,149 +54,15 @@ export function buildSiteAbsoluteUrl(siteOrigin: string, relativePath: string): 
   return url.toString()
 }
 
-function resolveLastModifiedFromPosts(posts: PostData[], fallback: Date): Date {
-  let latestTimestamp = 0
-
-  for (const post of posts) {
-    const timestamp = Number(post?.date || 0)
-    if (Number.isFinite(timestamp) && timestamp > latestTimestamp) {
-      latestTimestamp = timestamp
-    }
-  }
-
-  if (!latestTimestamp) return fallback
-
-  const date = new Date(latestTimestamp)
-  return Number.isNaN(date.getTime()) ? fallback : date
-}
-
-function upsertSitemapEntry(
-  entriesByUrl: Map<string, SitemapEntry>,
-  entry: SitemapEntry
-) {
-  const existing = entriesByUrl.get(entry.url)
-  if (!existing) {
-    entriesByUrl.set(entry.url, entry)
-    return
-  }
-
-  const existingLastModified = existing.lastModified ? new Date(existing.lastModified) : null
-  const nextLastModified = entry.lastModified ? new Date(entry.lastModified) : null
-
-  if (
-    nextLastModified &&
-    !Number.isNaN(nextLastModified.getTime()) &&
-    (
-      !existingLastModified ||
-      Number.isNaN(existingLastModified.getTime()) ||
-      nextLastModified.getTime() > existingLastModified.getTime()
-    )
-  ) {
-    entriesByUrl.set(entry.url, {
-      ...existing,
-      ...entry,
-      lastModified: nextLastModified
-    })
-  }
-}
-
 function createEntry(
   siteOrigin: string,
   relativePath: string,
-  lastModified: Date,
-  changeFrequency: SitemapEntry['changeFrequency'],
-  priority: number
+  updatedAt?: string
 ): SitemapEntry {
+  const date = typeof updatedAt === 'string' ? new Date(updatedAt) : null
   return {
     url: buildSiteAbsoluteUrl(siteOrigin, relativePath),
-    lastModified,
-    changeFrequency,
-    priority
-  }
-}
-
-function addLanguageSitemapEntries({
-  entriesByUrl,
-  siteOrigin,
-  langBasePath,
-  allLangPosts,
-  publishedLangPosts,
-  fallbackDate,
-  safePostsPerPage
-}: {
-  entriesByUrl: Map<string, SitemapEntry>
-  siteOrigin: string
-  langBasePath: string
-  allLangPosts: PostData[]
-  publishedLangPosts: PostData[]
-  fallbackDate: Date
-  safePostsPerPage: number
-}) {
-  const latestPublishedDate = resolveLastModifiedFromPosts(publishedLangPosts, fallbackDate)
-
-  upsertSitemapEntry(
-    entriesByUrl,
-    createEntry(siteOrigin, buildSiteRelativePath(langBasePath, '/'), latestPublishedDate, 'daily', 1)
-  )
-  upsertSitemapEntry(
-    entriesByUrl,
-    createEntry(siteOrigin, buildSiteRelativePath(langBasePath, '/search'), latestPublishedDate, 'daily', 0.6)
-  )
-  upsertSitemapEntry(
-    entriesByUrl,
-    createEntry(siteOrigin, buildSiteRelativePath(langBasePath, '/feed'), latestPublishedDate, 'daily', 0.4)
-  )
-
-  for (const post of allLangPosts) {
-    const slug = `${post?.slug || ''}`.trim()
-    if (!slug) continue
-
-    const lastModified = resolveLastModifiedFromPosts([post], latestPublishedDate)
-    upsertSitemapEntry(
-      entriesByUrl,
-      createEntry(
-        siteOrigin,
-        buildInternalSlugHref(langBasePath, slug),
-        lastModified,
-        'weekly',
-        0.8
-      )
-    )
-  }
-
-  const totalPages = Math.ceil(publishedLangPosts.length / safePostsPerPage)
-  for (let page = 2; page <= totalPages; page += 1) {
-    const pagePosts = publishedLangPosts.slice(
-      safePostsPerPage * (page - 1),
-      safePostsPerPage * page
-    )
-    const lastModified = resolveLastModifiedFromPosts(pagePosts, latestPublishedDate)
-    upsertSitemapEntry(
-      entriesByUrl,
-      createEntry(
-        siteOrigin,
-        buildSiteRelativePath(langBasePath, `/page/${page}`),
-        lastModified,
-        'daily',
-        0.6
-      )
-    )
-  }
-
-  const tags = Object.keys(getAllTagsFromPosts(publishedLangPosts)).sort((left, right) => left.localeCompare(right))
-  for (const tag of tags) {
-    const taggedPosts = publishedLangPosts.filter(post => post.tags?.includes(tag))
-    const lastModified = resolveLastModifiedFromPosts(taggedPosts, latestPublishedDate)
-    upsertSitemapEntry(
-      entriesByUrl,
-      createEntry(
-        siteOrigin,
-        buildSiteRelativePath(langBasePath, `/tag/${encodeURIComponent(tag)}`),
-        lastModified,
-        'weekly',
-        0.5
-      )
-    )
+    ...(date && !Number.isNaN(date.getTime()) ? { lastModified: date } : {})
   }
 }
 
@@ -208,25 +74,35 @@ export function buildSitemapEntries({
   postsPerPage
 }: BuildSitemapEntriesInput): MetadataRoute.Sitemap {
   const entriesByUrl = new Map<string, SitemapEntry>()
-  const now = new Date()
   const safePostsPerPage = Math.max(1, Math.floor(postsPerPage) || 1)
-  const globalFallbackDate = resolveLastModifiedFromPosts(publishedPosts, now)
   const langs: SiteLang[] = ['zh', 'en']
+
+  function add(relativePath: string, updatedAt?: string) {
+    const entry = createEntry(siteOrigin, relativePath, updatedAt)
+    if (!entriesByUrl.has(entry.url)) entriesByUrl.set(entry.url, entry)
+  }
 
   for (const lang of langs) {
     const langBasePath = buildLangBasePath(lang, basePath)
-    const allLangPosts = filterPostsByLang(allPosts, lang)
     const publishedLangPosts = filterPostsByLang(publishedPosts, lang)
 
-    addLanguageSitemapEntries({
-      entriesByUrl,
-      siteOrigin,
-      langBasePath,
-      allLangPosts,
-      publishedLangPosts,
-      fallbackDate: globalFallbackDate,
-      safePostsPerPage
-    })
+    for (const path of ['/', '/search', '/feed', '/posts', '/projects']) {
+      add(buildSiteRelativePath(langBasePath, path))
+    }
+
+    for (const post of filterPostsByLang(allPosts, lang)) {
+      const slug = post.slug.trim()
+      if (slug) add(buildInternalSlugHref(langBasePath, slug), post.updatedAt)
+    }
+
+    const pageCount = Math.ceil(publishedLangPosts.length / safePostsPerPage)
+    for (let page = 2; page <= pageCount; page++) {
+      add(buildSiteRelativePath(langBasePath, `/page/${page}`))
+    }
+
+    for (const tag of Object.keys(getAllTagsFromPosts(publishedLangPosts))) {
+      add(buildSiteRelativePath(langBasePath, `/tag/${encodeURIComponent(tag)}`))
+    }
   }
 
   return Array.from(entriesByUrl.values()).sort((left, right) => left.url.localeCompare(right.url))
@@ -247,7 +123,7 @@ const getCachedSitemapEntries = unstable_cache(
       postsPerPage: config.postsPerPage
     })
   },
-  ['atrium-blog-dynamic-sitemap-v2'],
+  ['atrium-blog-dynamic-sitemap-v3'],
   {
     revalidate: ONE_DAY_SECONDS,
     tags: ['sitemap', 'atrium-blog-posts', 'atrium-blog-feed', 'page-link-map']

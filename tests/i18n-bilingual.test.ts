@@ -31,6 +31,7 @@ import filterPublishedPosts, {
   type PostData
 } from '../lib/notion/filterPublishedPosts'
 import { mapNotionPageToPost } from '../lib/notion/postAdapter'
+import { resolvePostVariant } from '../lib/notion/postTranslations'
 import { buildAtriumCacheRevalidationTargets, parseAtriumCacheRevalidateNotification } from '../lib/server/cacheRevalidation'
 import { buildNotionOgImageUrl, buildPageMetadata } from '../lib/server/metadata'
 import { buildSitemapEntries } from '../lib/server/sitemap'
@@ -373,4 +374,30 @@ test('FONTS_EN_SERIF and getArticleContentMaxWidthClass apply Scheme A English t
   assert.equal(getArticleTocLeft('zh'), ARTICLE_TOC_LEFT)
   assert.equal(getArticleTocLeft('en'), ARTICLE_EN_TOC_LEFT)
   assert.equal(getArticleTocLeft('en-US'), ARTICLE_EN_TOC_LEFT)
+})
+
+test('links explicit translations with independent slugs without pairing unrelated or ambiguous works', () => {
+  const zh: PostData = {
+    id: 'zh', title: '中文', slug: 'chinese-slug', summary: '', tags: [],
+    type: ['Post'], status: ['Published'], formats: [], fullWidth: false,
+    date: 1770000000000, lang: 'zh', workId: 'essay-1'
+  }
+  const en: PostData = { ...zh, id: 'en', title: 'English', slug: 'english-slug', lang: 'en' }
+  const unrelated: PostData = { ...en, id: 'unrelated', slug: zh.slug, workId: 'essay-2' }
+  const posts = [zh, unrelated, en]
+  const resolution = resolvePostVariant(posts, zh.slug, 'zh')
+  assert.equal(resolution.translation?.id, en.id)
+  assert.equal(resolvePostVariant(posts, en.slug, 'en').translation?.id, zh.id)
+  assert.equal(resolvePostVariant(posts, unrelated.slug, 'en').translation, null)
+  assert.equal(resolvePostVariant([...posts, { ...en, id: 'duplicate', slug: 'duplicate' }], zh.slug, 'zh').translation, null)
+  assert.deepEqual(resolvePostVariant([zh], zh.slug, 'en'), { post: zh, isFallback: true, translation: null })
+
+  const alternates = {
+    'zh-CN': 'https://blog.jihuayu.com/chinese-slug',
+    en: 'https://blog.jihuayu.com/en/english-slug',
+    'x-default': 'https://blog.jihuayu.com/chinese-slug'
+  }
+  assert.deepEqual(buildPageMetadata({ slug: zh.slug, lang: 'zh', translatedPath: en.slug }).alternates?.languages, alternates)
+  assert.deepEqual(buildPageMetadata({ slug: en.slug, lang: 'en', translatedPath: zh.slug }).alternates?.languages, alternates)
+  assert.equal(buildPageMetadata({ slug: zh.slug, lang: 'en', noIndex: true }).alternates?.languages, undefined)
 })

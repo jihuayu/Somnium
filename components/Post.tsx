@@ -58,7 +58,7 @@ export default function Post(props: PostProps) {
     untranslatedFallback = null
   } = props
   const dict = getDictionary(lang)
-  const contentLang: SiteLang = untranslatedFallback ? (post.lang === 'en' ? 'en' : 'zh') : lang
+  const contentLang: SiteLang = post.lang ?? 'zh'
   const author = lang === 'en' ? dict.site.author : (config.author || dict.site.author)
   const localeCode = lang === 'en' ? dict.localeCode : (config.lang || dict.localeCode)
   const basePath = config.path || ''
@@ -102,7 +102,7 @@ export default function Post(props: PostProps) {
           contentWidthClass,
           'px-4'
         )}>
-          {post.title}
+          <span lang={getDictionary(contentLang).htmlLang}>{post.title}</span>
         </h1>
       )}
       {!isPage && (

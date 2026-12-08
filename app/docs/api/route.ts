@@ -1,17 +1,18 @@
-const API_DOCS = String.raw`# Public API documentation
+const API_DOCS = `# Public Blog API
 
-This is currently a static site and does not advertise any public API.
+The reading and discovery endpoints are public and require no authentication.
 
-## Discovery
+- Search published posts with \`GET /api/search?q=...&lang=all&limit=20\`. Use \`lang=zh\` or \`lang=en\` to filter the results. You can also supply a \`tag\`.
+- List canonical posts with \`GET /api/posts?lang=all&limit=50&offset=0\`. Use the returned \`nextOffset\` for the next page, and stop when it is \`null\`.
+- List tag counts with \`GET /api/tags?lang=all\` or filter by language using the same values.
+- Read the [Chinese RSS feed](/feed) or the [English RSS feed](/en/feed).
+- List reading and discovery resources in [llms.txt](/llms.txt).
 
-- API catalog: \`/.well-known/api-catalog\`
-- OAuth protected resource metadata: \`/.well-known/oauth-protected-resource\`
-- OAuth authorization server metadata: \`/.well-known/oauth-authorization-server\`
-- OpenID Connect discovery metadata: \`/.well-known/openid-configuration\`
+## Machine-readable discovery
 
-## Authentication
-
-No authentication is required for the public static pages. OAuth/OIDC metadata is published as an empty/no-op declaration so automated agents can discover that no authorization server, grants, or scopes are advertised.
+- [API catalog](/.well-known/api-catalog)
+- [OpenAPI contract](/.well-known/openapi.json)
+- [Browser WebMCP tool descriptions](/.well-known/mcp/server-card.json)
 `
 
 export const dynamic = 'force-static'

@@ -101,8 +101,8 @@ test('semantic callback mapping invalidates both historical and current slug pat
   assert.ok(targets.tags.includes('atrium-blog-posts'))
   assert.ok(targets.paths.includes('/old-title'))
   assert.ok(targets.paths.includes('/new-title'))
-  assert.ok(targets.paths.includes('/page/[page]'))
-  assert.ok(targets.paths.includes('/tag/[tag]'))
+  assert.ok(targets.paths.includes('/(zh)/page/[page]'))
+  assert.ok(targets.paths.includes('/(zh)/tag/[tag]'))
 
   const site = parseAtriumCacheRevalidateNotification({
     notificationId: 'outbox-site',
@@ -131,8 +131,8 @@ test('cache invalidation uses immediate tag expiry and propagates failures for A
 
   assert.ok(tags.every(item => item.profile.expire === 0))
   assert.deepEqual(
-    paths.find(item => item.path === '/page/[page]'),
-    { path: '/page/[page]', type: 'page' }
+    paths.find(item => item.path === '/(zh)/page/[page]'),
+    { path: '/(zh)/page/[page]', type: 'page' }
   )
 
   assert.throws(
