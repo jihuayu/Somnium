@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { ReactElement, ReactNode } from 'react'
 import { buildNotionOgImageUrl, buildPageMetadata } from '../lib/server/metadata'
-import { getPublishedPageOgData, resolveRenderableGoogleFontUrl } from '../lib/server/notionOg'
+import { getPublishedPageOgData, previewCoverResponse, resolveRenderableGoogleFontUrl } from '../lib/server/notionOg'
 import { createBufferedNotionOgImageResponse, createNotionOgImageResponse } from '../lib/server/notionOgImage'
 
 const PNG_SIGNATURE_HEX = '89504e470d0a1a0a'
@@ -303,4 +303,35 @@ test('createBufferedNotionOgImageResponse png fallback keeps cover imagery when 
   })
 
   await assertPngResponse(response)
+})
+
+test('archive previews omit missing covers and do not substitute a title card', async () => {
+  const response = await previewCoverResponse('')
+  assert.equal(response.status, 204)
+  assert.equal(response.body, null)
+})
+
+test('archive previews return a bounded WebP image and skip unusable files', async t => {
+  const { default: sharp } = await import('sharp')
+  const url = 'https://example.org/cover.png'
+  const bytes = await sharp({
+    create: { width: 1600, height: 800, channels: 3, background: '#fafafa' }
+  }).png().toBuffer()
+  let valid = true
+  t.mock.method(globalThis, 'fetch', async () => {
+    const response = new Response(valid ? new Uint8Array(bytes) : 'invalid', {
+      headers: { 'Content-Type': 'image/png' }
+    })
+    Object.defineProperty(response, 'url', { value: url })
+    return response
+  })
+  const preview = await previewCoverResponse(url)
+  assert.equal(preview.headers.get('content-type'), 'image/webp')
+  const info = await sharp(Buffer.from(await preview.arrayBuffer())).metadata()
+  assert.deepEqual([info.width, info.height], [640, 320])
+
+  valid = false
+  const broken = await previewCoverResponse(url)
+  assert.equal(broken.status, 204)
+  assert.equal(broken.headers.get('cache-control'), 'no-store')
 })

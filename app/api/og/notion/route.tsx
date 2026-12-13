@@ -1,6 +1,6 @@
 import { getDictionary, normalizeSiteLang } from '@/lib/i18n'
 import { config } from '@/lib/server/config'
-import { fetchCoverDataUrl, getPublishedPageOgData, loadOgFonts } from '@/lib/server/notionOg'
+import { fetchCoverDataUrl, getPublishedPageOgData, loadOgFonts, previewCoverResponse } from '@/lib/server/notionOg'
 import { createBufferedNotionOgImageResponse, normalizeOgText } from '@/lib/server/notionOgImage'
 
 export const runtime = 'nodejs'
@@ -32,6 +32,10 @@ export async function GET(request: Request) {
       status: 404,
       headers: { 'cache-control': 'no-store' }
     })
+  }
+
+  if (searchParams.get('variant') === 'preview') {
+    return previewCoverResponse(page.coverUrl)
   }
 
   const title = normalizeOgText(page.title || siteTitle, 120) || siteTitle

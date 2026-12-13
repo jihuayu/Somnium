@@ -220,28 +220,57 @@ async function readLimitedResponseBytes(response: Response, maxBytes: number): P
   return Buffer.concat(chunks)
 }
 
-export async function fetchCoverDataUrl(coverUrl: string): Promise<string> {
+async function fetchCover(coverUrl: string) {
   const sourceUrl = parsePublicHttpUrl(coverUrl)
-  if (!sourceUrl) return ''
+  if (!sourceUrl) return null
 
   const response = await fetch(sourceUrl, {
     cache: 'no-store',
     redirect: 'follow',
     signal: AbortSignal.timeout(OG_COVER_FETCH_TIMEOUT_MS)
   })
-  if (!response.ok) return ''
+  if (!response.ok) return null
 
   const finalUrl = parsePublicHttpUrl(response.url)
-  if (!finalUrl) return ''
+  if (!finalUrl) return null
 
   const contentType = `${response.headers.get('content-type') || ''}`.split(';')[0].trim().toLowerCase()
-  if (!contentType.startsWith('image/')) return ''
+  if (!contentType.startsWith('image/')) return null
 
   const contentLength = Number(response.headers.get('content-length') || 0)
-  if (contentLength > MAX_OG_COVER_BYTES) return ''
+  if (contentLength > MAX_OG_COVER_BYTES) return null
 
   const bytes = await readLimitedResponseBytes(response, MAX_OG_COVER_BYTES)
-  if (!bytes) return ''
+  if (!bytes) return null
 
-  return `data:${contentType};base64,${bytes.toString('base64')}`
+  return { contentType, bytes }
+}
+
+export async function fetchCoverDataUrl(coverUrl: string): Promise<string> {
+  const cover = await fetchCover(coverUrl)
+  return cover ? `data:${cover.contentType};base64,${cover.bytes.toString('base64')}` : ''
+}
+
+// Archive cards only use real covers. Avoid the font and title renderer entirely.
+export async function previewCoverResponse(coverUrl: string): Promise<Response> {
+  const cache = { 'Cache-Control': 'public, max-age=300, s-maxage=300' }
+  if (!coverUrl) return new Response(null, { status: 204, headers: cache })
+
+  try {
+    const cover = await fetchCover(coverUrl)
+    if (cover) {
+      const { default: sharp } = await import('sharp')
+      const thumbnail = await sharp(cover.bytes, { limitInputPixels: 40_000_000 })
+        .rotate()
+        .resize(640, 360, { fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 82 })
+        .toBuffer()
+      return new Response(new Uint8Array(thumbnail), {
+        headers: { ...cache, 'Content-Type': 'image/webp' }
+      })
+    }
+  } catch {
+    // A failed download or decode should leave a text-only card and allow retries.
+  }
+  return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } })
 }

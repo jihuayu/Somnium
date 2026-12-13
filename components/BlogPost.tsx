@@ -29,7 +29,7 @@ export default function BlogPost({ post, basePath, lang, timezone, date, showYea
     ...post.tags.map(tag => formatTagLabel(tag, lang))
   ]
   return (
-    <PreviewRow href={buildLangPath(lang, post.slug, basePath)} title={post.title}
+    <PreviewRow pageId={post.id} href={buildLangPath(lang, post.slug, basePath)} title={post.title}
       date={date} showYear={showYear} label={en ? 'Preview: ' + post.title : '预览《' + post.title + '》'}>
       <small>{metadata.join(' · ')}</small>
       {summary && <p>{summary}</p>}

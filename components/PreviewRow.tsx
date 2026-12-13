@@ -1,9 +1,12 @@
 'use client'
 
+import Image from 'next/image'
+import { observeCover } from './previewCover'
 import Link from 'next/link'
 import { useEffect, useRef, useState, useId, type ReactNode } from 'react'
 
 interface Props {
+  pageId: string
   href: string
   title: string
   date: string
@@ -12,11 +15,18 @@ interface Props {
   children: ReactNode
 }
 
-export default function PreviewRow({ href, title, date, showYear, label, children }: Props) {
+export default function PreviewRow({ pageId, href, title, date, showYear, label, children }: Props) {
   const id = useId()
   const row = useRef<HTMLLIElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [side, setSide] = useState<'above' | 'below' | null>(null)
+
+  const [cover, setCover] = useState<string>()
+
+  useEffect(() => {
+    if (!row.current) return undefined
+    return observeCover(row.current, pageId, setCover)
+  }, [pageId])
 
   function close() {
     clearTimeout(timer.current)
@@ -70,7 +80,21 @@ export default function PreviewRow({ href, title, date, showYear, label, childre
         <time dateTime={date}>{(showYear ? date : date.slice(5)).replaceAll('-', '/')}</time>
       </button>
       <div hidden={!side} id={id} className="archive-popover" data-side={side}>
-        <div className="archive-paper">{children}</div>
+        <div className="archive-paper">
+          {cover && (
+            <Image
+              unoptimized
+              loading="eager"
+              src={cover}
+              width={640}
+              height={336}
+              alt=""
+              className="archive-cover"
+              onError={() => setCover(undefined)}
+            />
+          )}
+          {children}
+        </div>
       </div>
     </li>
   )
