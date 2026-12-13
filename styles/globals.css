@@ -369,6 +369,15 @@ html[lang^="en-"] .comment-body {
 @media (max-width: 26rem) {
   .sticky-nav-full:lang(en) .masthead-post { display: none; }
 }
+@media (max-width: 23.5rem) {
+  .site-masthead:not(.sticky-nav-full) .masthead-brand {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    row-gap: .5rem;
+  }
+  .masthead-name { display: contents; }
+  .masthead-description { grid-column: 1 / -1; margin-top: 0; font-size: .875rem; }
+}
 @media (max-width: 22rem) {
   .sticky-nav-full .masthead-post { display: none; }
   .header-nav-list { font-size: .8125rem; }
