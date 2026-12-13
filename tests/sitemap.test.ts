@@ -64,6 +64,8 @@ test('buildSitemapEntries includes site routes and excludes api routes', () => {
   const urls = entries.map(entry => entry.url)
 
   assert.ok(urls.includes('https://example.com'))
+  assert.ok(urls.includes('https://example.com/topics'))
+  assert.ok(urls.includes('https://example.com/en/topics'))
   assert.ok(urls.includes('https://example.com/search'))
   assert.ok(urls.includes('https://example.com/feed'))
   assert.ok(urls.includes('https://example.com/post-1'))

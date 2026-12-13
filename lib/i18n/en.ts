@@ -17,7 +17,8 @@ export const enDictionary: SiteDictionary = {
     absoluteDateTimeFormat: 'MMM D, YYYY HH:mm:ss'
   },
   nav: {
-    INDEX: 'Blog',
+    INDEX: 'Posts',
+    TOPICS: 'Collections',
     ABOUT: 'About',
     RSS: 'RSS',
     SEARCH: 'Search',

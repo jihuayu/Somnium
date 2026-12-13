@@ -2,6 +2,7 @@ import cn from 'classnames'
 import Link from 'next/link'
 import { getArticleContentMaxWidthClass } from '@/consts'
 import Post, { type UntranslatedFallbackBanner } from '@/components/Post'
+import type { ReactNode } from 'react'
 import ReadingProgress from '@/components/ReadingProgress'
 import type { SiteLang } from '@/lib/i18n'
 import type { NotionDocument, PagePreviewMap } from '@jihuayu/notion-type'
@@ -10,6 +11,7 @@ import type { LinkPreviewMap } from '@/lib/link-preview/types'
 import type { PageLinkMap } from '@/lib/notion/pageLinkMap'
 
 interface SlugPostClientProps {
+  children?: ReactNode
   post: PostData
   document: NotionDocument
   fullWidth: boolean
@@ -24,6 +26,7 @@ interface SlugPostClientProps {
 }
 
 export default function SlugPostClient({
+  children,
   post,
   document,
   fullWidth,
@@ -52,9 +55,10 @@ export default function SlugPostClient({
         untranslatedFallback={untranslatedFallback}
       />
 
+      {children}
       <div
         className={cn(
-          'px-4 flex justify-between font-medium text-stone-500 dark:text-stone-400 my-5',
+          'px-4 flex justify-between text-sm text-stone-500 dark:text-stone-400 mt-8 mb-12',
           `mx-auto ${contentWidthClass}`
         )}
       >

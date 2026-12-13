@@ -45,8 +45,9 @@ export default async function ContainerServer({
           __html: `document.documentElement.lang=${JSON.stringify(dict.htmlLang)};`
         }}
       />
-      <div className={`wrapper ${config.font === 'serif' ? 'font-serif' : 'font-sans'}`}>
+      <div className={`wrapper ${layout === 'archive' ? 'archive-shell' : ''} ${config.font === 'serif' ? 'font-serif' : 'font-sans'}`}>
         <Header
+          archive={layout === 'archive'}
           navBarTitle={layout === 'blog' ? title || siteTitle : null}
           fullWidth={fullWidth}
           siteTitle={siteTitle}

@@ -140,6 +140,10 @@ function addLanguageSitemapEntries({
   )
   upsertSitemapEntry(
     entriesByUrl,
+    createEntry(siteOrigin, buildSiteRelativePath(langBasePath, '/topics'), latestPublishedDate, 'weekly', 0.8)
+  )
+  upsertSitemapEntry(
+    entriesByUrl,
     createEntry(siteOrigin, buildSiteRelativePath(langBasePath, '/search'), latestPublishedDate, 'daily', 0.6)
   )
   upsertSitemapEntry(

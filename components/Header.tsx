@@ -6,6 +6,7 @@ import LanguageSwitcher, { type LanguageSwitchProps } from '@/components/Languag
 
 interface NavLocale {
   INDEX: string
+  TOPICS: string
   ABOUT: string
   RSS: string
   SEARCH: string
@@ -32,6 +33,7 @@ const NavBar = ({
 }: NavBarProps) => {
   const links = [
     { id: 0, name: locale.INDEX, to: path || '/', show: true },
+    { id: 4, name: locale.TOPICS, to: (path === '/' ? '' : path) + '/topics', show: true },
     { id: 1, name: locale.ABOUT, to: aboutPath, show: showAbout },
     { id: 2, name: locale.RSS, to: feedPath, show: true, external: true },
     { id: 3, name: locale.SEARCH, to: searchPath, show: true }
@@ -68,6 +70,7 @@ const NavBar = ({
 }
 
 interface HeaderProps {
+  archive?: boolean
   navBarTitle?: string | null
   fullWidth?: boolean
   siteTitle: string
@@ -93,7 +96,7 @@ function HeaderName({ siteTitle, siteDescription, postTitle }: HeaderNameProps) 
   return (
     <p
       id="header-title"
-      className={`header-name ${!postTitle ? 'header-name-no-post-title' : ''} font-serif font-semibold text-stone-900 dark:text-stone-100 capture-pointer-events grid-rows-1 grid-cols-1 items-end leading-none`}
+      className={`header-name ${!postTitle ? 'header-name-no-post-title' : ''} font-medium text-stone-900 dark:text-stone-100 capture-pointer-events grid-rows-1 grid-cols-1 items-end leading-none`}
     >
       {postTitle && <span className="post-title row-start-1 col-start-1 tracking-tight">{postTitle}</span>}
       <span className="row-start-1 col-start-1">
@@ -105,6 +108,7 @@ function HeaderName({ siteTitle, siteDescription, postTitle }: HeaderNameProps) 
 }
 
 export default function Header({
+  archive,
   navBarTitle,
   fullWidth,
   siteTitle,
@@ -120,6 +124,33 @@ export default function Header({
   htmlLang
 }: HeaderProps) {
   const contentWidthClass = getArticleContentMaxWidthClass(fullWidth, htmlLang)
+
+  const navigation = (
+    <NavBar
+      path={path}
+      aboutPath={aboutPath}
+      feedPath={feedPath}
+      searchPath={searchPath}
+      showAbout={showAbout}
+      locale={navLocale}
+      langSwitch={langSwitch}
+    />
+  )
+
+  if (archive) {
+    return (
+      <header className="archive-masthead">
+        <HeaderBehavior useSticky={false} htmlLang={htmlLang} />
+        <Link href={path || '/'} className="flex items-center gap-3">
+          <Image src="/homepage-logo.png" width={40} height={40} alt="" />
+          <span><strong className="font-medium">{siteTitle}</strong>
+            <span className="block text-stone-600 dark:text-stone-400">{siteDescription}</span>
+          </span>
+        </Link>
+        <nav>{navigation}</nav>
+      </header>
+    )
+  }
 
   return (
     <>
@@ -155,15 +186,7 @@ export default function Header({
             postTitle={navBarTitle}
           />
         </div>
-        <NavBar
-          path={path}
-          aboutPath={aboutPath}
-          feedPath={feedPath}
-          searchPath={searchPath}
-          showAbout={showAbout}
-          locale={navLocale}
-          langSwitch={langSwitch}
-        />
+        {navigation}
       </div>
     </>
   )
