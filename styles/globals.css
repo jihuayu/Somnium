@@ -24,6 +24,7 @@ html {
   --scrollbarBG: #ffffff00;
   --thumbBG: #a8a29e;
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
 }
 html.dark {
   --thumbBG: #44403c;
