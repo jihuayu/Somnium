@@ -55,28 +55,33 @@ export default function HeaderBehavior({ useSticky, fullWidth = false, htmlLang 
     const sentinelEl = document.getElementById('header-sentinel')
     if (!useSticky || !navEl || !sentinelEl) return undefined
 
-    let collapseRaf: number | null = null
-    const observer = new window.IntersectionObserver(([entry]) => {
-      if (collapseRaf !== null) {
-        window.cancelAnimationFrame(collapseRaf)
-      }
+    const mobile = window.matchMedia('(max-width: 42rem)')
+    let threshold = mobile.matches ? 0 : sentinelEl.offsetHeight
+    const expand = () => {
+      navEl.classList.remove('sticky-nav-full')
+      navEl.style.removeProperty('--collapsed-space')
+    }
+    const syncHeader = () => {
+      const compact = window.scrollY > threshold
+      if (compact === navEl.classList.contains('sticky-nav-full')) return
+      if (!compact) return expand()
 
-      collapseRaf = window.requestAnimationFrame(() => {
-        const sentinelBottom = entry?.boundingClientRect?.bottom ?? 0
-        const shouldCollapse = sentinelBottom <= 0 && window.scrollY > 0 && !entry.isIntersecting
-        // Preserve the space occupied by the expanded header, including a
-        // second navigation row on narrow screens, when it sticks.
-        if (shouldCollapse && !navEl.classList.contains('sticky-nav-full')) {
-          const expanded = navEl.offsetHeight
-          navEl.classList.add('sticky-nav-full')
-          navEl.style.setProperty('--collapsed-space', (expanded - navEl.offsetHeight) + 'px')
-        } else if (!shouldCollapse) {
-          navEl.classList.remove('sticky-nav-full')
-          navEl.style.removeProperty('--collapsed-space')
-        }
-        collapseRaf = null
-      })
-    })
+      // Keep the document height unchanged, including the top gap removed on mobile.
+      const expanded = navEl.getBoundingClientRect().height
+      const gap = mobile.matches ? sentinelEl.getBoundingClientRect().height : 0
+      navEl.classList.add('sticky-nav-full')
+      const delta = expanded + gap - navEl.getBoundingClientRect().height
+      navEl.style.setProperty('--collapsed-space', delta + 'px')
+    }
+    let width = window.innerWidth
+    const onResize = () => {
+      // Mobile browser toolbars change the viewport height while scrolling.
+      if (width === window.innerWidth) return
+      width = window.innerWidth
+      threshold = mobile.matches ? 0 : sentinelEl.offsetHeight
+      expand()
+      syncHeader()
+    }
 
     const handleNavClick = (event: MouseEvent) => {
       const target = event.target as EventTarget | null
@@ -85,16 +90,15 @@ export default function HeaderBehavior({ useSticky, fullWidth = false, htmlLang 
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
 
-    observer.observe(sentinelEl)
+    syncHeader()
+    window.addEventListener('scroll', syncHeader, { passive: true })
+    window.addEventListener('resize', onResize)
     navEl.addEventListener('click', handleNavClick)
 
     return () => {
-      if (collapseRaf !== null) {
-        window.cancelAnimationFrame(collapseRaf)
-      }
-      navEl.classList.remove('sticky-nav-full')
-      navEl.style.removeProperty('--collapsed-space')
-      observer.disconnect()
+      window.removeEventListener('scroll', syncHeader)
+      window.removeEventListener('resize', onResize)
+      expand()
       navEl.removeEventListener('click', handleNavClick)
     }
   }, [useSticky])

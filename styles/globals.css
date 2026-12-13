@@ -78,7 +78,8 @@ body::-webkit-scrollbar-thumb {
   --muted: #aaa8a3;
   --paper: #201f1d;
 }
-.masthead-space { height: 1rem; }
+.wrapper { --masthead-gap: 1rem; }
+.masthead-space { height: var(--masthead-gap); }
 .site-masthead {
   display: flex;
   flex-wrap: wrap;
@@ -119,6 +120,7 @@ body::-webkit-scrollbar-thumb {
 .site-masthead nav a:hover { text-decoration: underline; text-underline-offset: .25rem; }
 .masthead-post { display: none; }
 .sticky-nav {
+  overflow-anchor: none;
   position: sticky;
   z-index: 10;
   top: 0;
@@ -267,8 +269,14 @@ html[lang^="en-"] .comment-body {
   display: grid;
   grid-template-columns: 5rem minmax(0, 1fr);
 }
-.archive-year h2, .collection h2 { padding-block: .25rem; color: var(--muted); }
-.collection h2 { margin-bottom: .5rem; font-weight: 500; }
+.archive-year h2 { padding-block: .25rem; color: var(--muted); }
+.collection h2 {
+  margin-bottom: .875rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.45;
+  text-wrap: balance;
+}
 .archive-row {
   scroll-margin-top: 5rem;
   position: relative;
@@ -277,16 +285,17 @@ html[lang^="en-"] .comment-body {
   gap: 1rem;
 }
 .archive-row > a { flex: 1; min-width: 0; overflow-wrap: anywhere; padding-block: .25rem; }
-.archive-row button {
+.archive-row > time, .archive-row button {
   color: var(--muted);
   font-size: .875rem;
   font-variant-numeric: tabular-nums;
-  cursor: pointer;
   min-width: 3rem;
   text-align: end;
   padding-block: .35rem;
 }
+.archive-row button { cursor: pointer; }
 .archive-popover {
+  pointer-events: none;
   position: absolute;
   z-index: 5;
   inset-inline-start: 0;
@@ -354,7 +363,7 @@ html[lang^="en-"] .comment-body {
   .site-masthead { margin-bottom: calc(1.5rem + var(--collapsed-space, 0px)); }
   .site-masthead:not(.sticky-nav-full) nav { width: 100%; }
   .site-masthead:lang(en) .header-nav-list { column-gap: clamp(.55rem, 3vw, .875rem); }
-  .sticky-nav-full { gap: .625rem; flex-wrap: nowrap; }
+  .sticky-nav-full { margin-top: calc(-1 * var(--masthead-gap)); gap: .625rem; flex-wrap: nowrap; }
   .sticky-nav-full .masthead-main { gap: .5rem; }
   .sticky-nav-full .masthead-brand { flex: none; }
   .sticky-nav-full .header-nav-list { column-gap: clamp(.5rem, 3vw, .875rem); }
@@ -362,7 +371,7 @@ html[lang^="en-"] .comment-body {
   .archive-year { display: block; }
   .archive-year, .collection { margin-bottom: 2rem; }
   .archive-year h2 { font-size: .875rem; margin-bottom: .375rem; }
-  .archive-row > a, .archive-row button { padding-block: .5rem; }
+  .archive-row > a, .archive-row > time, .archive-row button { padding-block: .5rem; }
   .archive-row button { text-decoration: underline dotted; text-underline-offset: 4px; }
 }
 @media (max-width: 26rem) {

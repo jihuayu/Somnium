@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState, useId, type ReactNode } from 'react'
 
 interface Props {
+  hasSummary: boolean
   pageId: string
   href: string
   title: string
@@ -15,13 +16,17 @@ interface Props {
   children: ReactNode
 }
 
-export default function PreviewRow({ pageId, href, title, date, showYear, label, children }: Props) {
+export default function PreviewRow({ hasSummary, pageId, href, title, date, showYear, label, children }: Props) {
   const id = useId()
   const row = useRef<HTMLLIElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [side, setSide] = useState<'above' | 'below' | null>(null)
 
   const [cover, setCover] = useState<string>()
+
+  const canPreview = hasSummary || !!cover
+  const visible = canPreview && !!side
+  const timestamp = <time dateTime={date}>{(showYear ? date : date.slice(5)).replaceAll('-', '/')}</time>
 
   useEffect(() => {
     if (!row.current) return undefined
@@ -72,16 +77,18 @@ export default function PreviewRow({ pageId, href, title, date, showYear, label,
         if (!event.currentTarget.contains(event.relatedTarget)) close()
       }}
     >
-      <Link href={href} prefetch={false} aria-describedby={side ? id : undefined}
+      <Link href={href} prefetch={false} aria-describedby={visible ? id : undefined}
         onFocus={event => { if (event.target.matches(':focus-visible')) open() }}
         onClick={close}>
         {title}
       </Link>
-      <button type="button" aria-label={label} aria-expanded={!!side} aria-controls={id}
-        onClick={() => side ? close() : open()}>
-        <time dateTime={date}>{(showYear ? date : date.slice(5)).replaceAll('-', '/')}</time>
-      </button>
-      <div hidden={!side} id={id} className="archive-popover" data-side={side}>
+      {canPreview ? (
+        <button type="button" aria-label={label} aria-expanded={visible} aria-controls={id}
+          onClick={() => visible ? close() : open()}>
+          {timestamp}
+        </button>
+      ) : timestamp}
+      <div hidden={!visible} id={id} className="archive-popover" data-side={side}>
         <div className="archive-paper">
           {cover && (
             <Image
