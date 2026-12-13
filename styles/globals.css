@@ -78,7 +78,7 @@ body::-webkit-scrollbar-thumb {
   --muted: #aaa8a3;
   --paper: #201f1d;
 }
-.masthead-space { height: 5rem; }
+.masthead-space { height: 1rem; }
 .site-masthead {
   display: flex;
   flex-wrap: wrap;
@@ -351,7 +351,6 @@ html[lang^="en-"] .comment-body {
 .article-tags a:hover p { text-decoration: underline; }
 .dark .notion.article-body { --notion-text-color: #e6e4df; }
 @media (max-width: 42rem) {
-  .masthead-space { height: 1.75rem; }
   .site-masthead { margin-bottom: calc(1.5rem + var(--collapsed-space, 0px)); }
   .site-masthead:not(.sticky-nav-full) nav { width: 100%; }
   .site-masthead:lang(en) .header-nav-list { column-gap: clamp(.55rem, 3vw, .875rem); }
@@ -424,9 +423,13 @@ html[lang^="en-"] .comment-body {
   font-size: .875rem;
   margin: 1rem 0 2.75rem;
 }
-.search-tags a { white-space: nowrap; }
+.search-tags a { white-space: nowrap; border-bottom: 1px solid transparent; }
 .search-tags a:not([aria-current]), .search-tags small, .search-heading { color: var(--muted); }
-.search-tags a[aria-current] { text-decoration: underline; text-underline-offset: .3rem; }
+.search-tags a[aria-current],
+.archive-shell .search-tags a:hover {
+  border-bottom-color: currentColor;
+  text-decoration: none;
+}
 .search-tags small { margin-left: .15rem; font-variant-numeric: tabular-nums; }
 .search-heading { font-size: .875rem; margin-bottom: .75rem; }
 .search-results time { font-size: .8125rem; }
