@@ -314,27 +314,54 @@ html[lang^="en-"] .comment-body {
 }
 .archive-popover[data-side="below"] { top: 100%; }
 .archive-popover[data-side="above"] { bottom: 100%; }
+.archive-popover:has(.archive-cover) { width: min(100%, 31rem); }
 .archive-paper {
+  display: flex;
+  overflow: clip;
   background: var(--paper);
   border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
-  border-radius: .65rem;
-  padding: .875rem 1.125rem;
-  box-shadow: 0 8px 32px #00000010;
-  max-height: 40vh;
-  overflow: auto;
-  overflow-wrap: anywhere;
-  font-size: .9375rem;
+  border-radius: .75rem;
+  box-shadow: 0 5px 20px #0000000d;
 }
 .archive-cover {
-  width: 100%;
-  max-height: min(10.5rem, 19vh);
-  object-fit: contain;
-  border-radius: .3rem;
-  margin-bottom: .75rem;
+  flex: none;
+  width: 36%;
+  height: auto;
+  min-height: 6rem;
+  object-fit: cover;
 }
-.archive-paper small { display: block; font-size: .8125rem; color: var(--muted); }
-.archive-paper > :not(img) + * { margin-top: .5rem; }
-.archive-paper p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.archive-copy {
+  min-width: 0;
+  align-self: center;
+  padding: .75rem 1rem;
+  font-size: .9375rem;
+  line-height: 1.55;
+}
+.archive-copy > * + * { margin-top: .3125rem; }
+.archive-copy small {
+  display: block;
+  color: var(--muted);
+  font-size: .8125rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.archive-copy p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 30rem) {
+  .archive-cover { width: 32%; }
+  .archive-copy { padding: .625rem .75rem; font-size: .875rem; }
+  .archive-copy small { font-size: .75rem; }
+}
+@media (max-height: 25rem) {
+  .archive-copy { padding-block: .5rem; }
+  .archive-copy p { -webkit-line-clamp: 2; }
+}
 .article-tags a p { border: 0; padding: 0; line-height: 1.5; margin-right: .75rem; }
 .article-tags a:hover p { text-decoration: underline; }
 .dark .notion.article-body { --notion-text-color: #e6e4df; }

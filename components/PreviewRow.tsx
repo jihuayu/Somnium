@@ -36,7 +36,9 @@ export default function PreviewRow({ pageId, href, title, date, showYear, label,
   function open() {
     clearTimeout(timer.current)
     const rect = row.current?.getBoundingClientRect()
-    if (rect) setSide(rect.top > window.innerHeight - rect.bottom ? 'above' : 'below')
+    if (!rect) return
+    const headerBottom = document.querySelector('.sticky-nav')?.getBoundingClientRect().bottom ?? 0
+    setSide(rect.top - headerBottom > window.innerHeight - rect.bottom ? 'above' : 'below')
   }
 
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -93,7 +95,7 @@ export default function PreviewRow({ pageId, href, title, date, showYear, label,
               onError={() => setCover(undefined)}
             />
           )}
-          {children}
+          <div className="archive-copy">{children}</div>
         </div>
       </div>
     </li>
