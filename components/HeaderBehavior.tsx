@@ -10,7 +10,8 @@ interface HeaderBehaviorProps {
   htmlLang?: string
 }
 
-const WIDTH_STORAGE_KEY = 'notion-header-fullwidth'
+// Kept within this document so a reload or a new tab never replays a transition.
+let previousMaxWidth = 0
 
 export default function HeaderBehavior({ useSticky, fullWidth = false, htmlLang }: HeaderBehaviorProps) {
   useIsoLayoutEffect(() => {
@@ -21,36 +22,38 @@ export default function HeaderBehavior({ useSticky, fullWidth = false, htmlLang 
 
   useIsoLayoutEffect(() => {
     const navEl = document.getElementById('sticky-nav')
+    const shell = navEl?.closest<HTMLElement>('.wrapper')
+    if (!navEl || !shell) return undefined
+
+    const limit = parseFloat(getComputedStyle(navEl).maxWidth)
+    const available = shell.clientWidth
+    const from = Math.min(previousMaxWidth, available)
+    previousMaxWidth = limit
+    if (!from || from === Math.min(limit, available) ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+
+    // Measure before animating. Untranslated articles can retain their own language's width.
+    const columns = Array.from(shell.querySelectorAll<HTMLElement>('.reading-column'), column => ({
+      column,
+      to: Math.min(parseFloat(getComputedStyle(column).maxWidth), available)
+    }))
+    const animations = columns.map(({ column, to }) => column.animate(
+      [{ maxWidth: from + 'px' }, { maxWidth: to + 'px' }],
+      { duration: 300, easing: 'ease-out' }
+    ))
+    return () => {
+      if (animations[0]?.playState === 'running') {
+        // A second navigation can interrupt the first one mid-flight.
+        previousMaxWidth = navEl.getBoundingClientRect().width || limit
+      }
+      animations.forEach(animation => animation.cancel())
+    }
+  }, [fullWidth, htmlLang])
+
+  useIsoLayoutEffect(() => {
+    const navEl = document.getElementById('sticky-nav')
     const sentinelEl = document.getElementById('header-sentinel')
-
-    if (!navEl || !sentinelEl) return undefined
-
-    // Width transition animation: only animate when crossing wide↔normal boundary
-    let prevWide: boolean | null = null
-    try {
-      const stored = sessionStorage.getItem(WIDTH_STORAGE_KEY)
-      prevWide = stored === null ? null : stored === 'true'
-    } catch {
-      prevWide = null
-    }
-
-    if (prevWide !== null && prevWide !== fullWidth &&
-        !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const animClass = fullWidth ? 'notion-header-anim-wide' : 'notion-header-anim-normal'
-      navEl.classList.add(animClass)
-      // Remove the animation class after it completes so it can be re-added later
-      const cleanup = () => navEl.classList.remove(animClass)
-      navEl.addEventListener('animationend', cleanup, { once: true })
-    }
-
-    try {
-      sessionStorage.setItem(WIDTH_STORAGE_KEY, String(fullWidth))
-    } catch {
-      // ignore
-    }
-
-    // Width changes still apply when the site disables sticky navigation.
-    if (!useSticky) return undefined
+    if (!useSticky || !navEl || !sentinelEl) return undefined
 
     let collapseRaf: number | null = null
     const observer = new window.IntersectionObserver(([entry]) => {
@@ -94,7 +97,7 @@ export default function HeaderBehavior({ useSticky, fullWidth = false, htmlLang 
       observer.disconnect()
       navEl.removeEventListener('click', handleNavClick)
     }
-  }, [useSticky, fullWidth])
+  }, [useSticky])
 
   return null
 }

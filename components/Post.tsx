@@ -4,8 +4,7 @@ import {
   ARTICLE_TOC_MAX_HEIGHT,
   ARTICLE_TOC_TOP_PX,
   ARTICLE_TOC_WIDTH_PX,
-  getArticleContentMaxWidthClass,
-  getArticleTocLeft
+  getArticleContentMaxWidthClass
 } from '@/consts'
 import { getDictionary, type SiteLang } from '@/lib/i18n'
 import { config } from '@/lib/server/config'
@@ -128,8 +127,8 @@ export default function Post(props: PostProps) {
           )}
         </nav>
       )}
-      <div className={cn('self-stretch relative', isPage && hasTitle && 'mt-4 md:mt-6')}>
-        <div className={`mx-auto w-full ${contentWidthClass} px-4`} lang={getDictionary(contentLang).htmlLang}>
+      <div className={cn('relative w-full px-4', contentWidthClass, isPage && hasTitle && 'mt-4 md:mt-6')}>
+        <div lang={getDictionary(contentLang).htmlLang}>
           <NotionRenderer
             document={document}
             linkPreviewMap={linkPreviewMap}
@@ -141,9 +140,9 @@ export default function Post(props: PostProps) {
         </div>
         {!fullWidth && (
           <div
-            className="hidden xl:block absolute top-0 bottom-0"
+            className="hidden xl:block absolute left-full top-0 bottom-0"
             style={{
-              left: getArticleTocLeft(contentLang),
+              maxWidth: 'calc((100vw - 100%) / 2 - 1rem)',
               width: `${ARTICLE_TOC_WIDTH_PX}px`
             }}
           >

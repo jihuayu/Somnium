@@ -86,16 +86,11 @@ export const FONTS_EN_SERIF = [
   'serif'
 ]
 
-// 40rem of text plus two 1rem gutters in both languages.
-export const ARTICLE_CONTENT_MAX_WIDTH_CLASS = 'max-w-[42rem]'
-export const ARTICLE_EN_CONTENT_MAX_WIDTH_CLASS = ARTICLE_CONTENT_MAX_WIDTH_CLASS
-export const ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS = 'max-w-[60rem]'
-export const ARTICLE_CONTENT_HALF_WIDTH_REM = 21
-export const ARTICLE_EN_CONTENT_HALF_WIDTH_REM = ARTICLE_CONTENT_HALF_WIDTH_REM
-export const ARTICLE_TOC_GAP_REM = 0
+// All columns share a marker so a route change can animate them together.
+export const ARTICLE_CONTENT_MAX_WIDTH_CLASS = 'reading-column max-w-[48rem]'
+export const ARTICLE_EN_CONTENT_MAX_WIDTH_CLASS = 'reading-column max-w-[44rem]'
+export const ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS = 'reading-column max-w-[60rem]'
 export const ARTICLE_TOC_WIDTH_PX = 260
-export const ARTICLE_TOC_LEFT = `calc(50% + ${ARTICLE_CONTENT_HALF_WIDTH_REM + ARTICLE_TOC_GAP_REM}rem)`
-export const ARTICLE_EN_TOC_LEFT = ARTICLE_TOC_LEFT
 // Distance from viewport top to TOC panel, in pixels.
 export const ARTICLE_TOC_TOP_PX = 72
 // Bottom safe space for TOC panel, in pixels.
@@ -109,11 +104,4 @@ export function getArticleContentMaxWidthClass(fullWidth = false, lang?: string)
     return ARTICLE_EN_CONTENT_MAX_WIDTH_CLASS
   }
   return ARTICLE_CONTENT_MAX_WIDTH_CLASS
-}
-
-export function getArticleTocLeft(lang?: string): string {
-  if (typeof lang === 'string' && lang.trim().toLowerCase().startsWith('en')) {
-    return ARTICLE_EN_TOC_LEFT
-  }
-  return ARTICLE_TOC_LEFT
 }

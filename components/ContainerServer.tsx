@@ -71,7 +71,7 @@ export default async function ContainerServer({
         />
         <main
           className={cn(
-            'flex-grow transition-all',
+            'flex-grow',
             layout !== 'blog' && ['self-center w-full px-4', contentWidthClass]
           )}
         >

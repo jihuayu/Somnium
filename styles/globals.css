@@ -139,25 +139,6 @@ body::-webkit-scrollbar-thumb {
   font-size: .875rem;
 }
 .article-tags::-webkit-scrollbar { width: 0; }
-:root { --header-normal-max-width: 42rem; }
-
-@keyframes header-width-wide {
-  from { max-width: var(--header-normal-max-width); }
-  to { max-width: 60rem; }
-}
-
-@keyframes header-width-normal {
-  from { max-width: 60rem; }
-  to { max-width: var(--header-normal-max-width); }
-}
-
-.notion-header-anim-wide {
-  animation: header-width-wide 300ms ease-out;
-}
-
-.notion-header-anim-normal {
-  animation: header-width-normal 300ms ease-out;
-}
 
 .notion.article-body {
   --no-leading: 1.8;
