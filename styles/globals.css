@@ -359,8 +359,12 @@ html[lang^="en-"] .comment-body {
   .archive-copy small { font-size: .75rem; }
 }
 @media (max-height: 25rem) {
-  .archive-copy { padding-block: .5rem; }
+  .archive-popover { padding-block: .25rem; }
+  .archive-cover { min-height: 4.25rem; aspect-ratio: 3 / 1; }
+  .archive-copy { padding-block: .375rem; font-size: .875rem; line-height: 1.4; }
+  .archive-copy > * + * { margin-top: .1875rem; }
   .archive-copy p { -webkit-line-clamp: 2; }
+  .archive-copy p + small { display: none; }
 }
 .article-tags a p { border: 0; padding: 0; line-height: 1.5; margin-right: .75rem; }
 .article-tags a:hover p { text-decoration: underline; }
