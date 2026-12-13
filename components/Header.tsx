@@ -6,7 +6,6 @@ import LanguageSwitcher, { type LanguageSwitchProps } from '@/components/Languag
 import type { SiteDictionary } from '@/lib/i18n'
 
 interface HeaderProps {
-  archive?: boolean
   navBarTitle?: string | null
   fullWidth?: boolean
   siteTitle: string
@@ -23,7 +22,7 @@ interface HeaderProps {
 }
 
 export default function Header({
-  archive, navBarTitle, fullWidth, siteTitle, siteDescription, path, aboutPath,
+  navBarTitle, fullWidth, siteTitle, siteDescription, path, aboutPath,
   feedPath, searchPath, showAbout, autoCollapsedNavBar, navLocale, langSwitch, htmlLang
 }: HeaderProps) {
   const contentWidthClass = getArticleContentMaxWidthClass(fullWidth, htmlLang)
@@ -34,7 +33,7 @@ export default function Header({
     { name: navLocale.RSS, to: feedPath, external: true },
     { name: navLocale.SEARCH, to: searchPath }
   ]
-  const sticky = !archive && !autoCollapsedNavBar
+  const sticky = !autoCollapsedNavBar
   return (
     <>
       <HeaderBehavior useSticky={sticky} fullWidth={fullWidth} htmlLang={htmlLang} />
@@ -48,7 +47,7 @@ export default function Header({
               <span className="masthead-description">{siteDescription}</span>
             </span>
           </Link>
-          {navBarTitle && <a href="#top" className="masthead-post" id="header-title">{navBarTitle}</a>}
+          <a href="#top" className="masthead-post" id="header-title">{navBarTitle || siteTitle}</a>
         </div>
         <nav>
           <ul className="header-nav-list">

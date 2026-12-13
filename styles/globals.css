@@ -280,7 +280,7 @@ html[lang^="en-"] .comment-body {
 .archive-row time { white-space: nowrap; }
 .archive-year, .collection {
   margin-bottom: 3rem;
-  scroll-margin-top: 3rem;
+  scroll-margin-top: 5rem;
 }
 .archive-year {
   display: grid;
@@ -289,6 +289,7 @@ html[lang^="en-"] .comment-body {
 .archive-year h2, .collection h2 { padding-block: .25rem; color: var(--muted); }
 .collection h2 { margin-bottom: .5rem; font-weight: 500; }
 .archive-row {
+  scroll-margin-top: 5rem;
   position: relative;
   display: flex;
   align-items: baseline;
@@ -342,21 +343,29 @@ html[lang^="en-"] .comment-body {
   .site-masthead { margin-bottom: calc(1.5rem + var(--collapsed-space, 0px)); }
   .site-masthead:not(.sticky-nav-full) nav { width: 100%; }
   .site-masthead:lang(en) .header-nav-list { column-gap: clamp(.55rem, 3vw, .875rem); }
-  .sticky-nav-full .masthead-main { display: none; }
+  .sticky-nav-full { gap: .625rem; flex-wrap: nowrap; }
+  .sticky-nav-full .masthead-main { gap: .5rem; }
+  .sticky-nav-full .masthead-brand { flex: none; }
+  .sticky-nav-full .header-nav-list { column-gap: clamp(.5rem, 3vw, .875rem); }
+  .sticky-nav-full nav { max-width: calc(100% - 2.25rem); }
   .archive-year { display: block; }
   .archive-year, .collection { margin-bottom: 2rem; }
   .archive-year h2 { font-size: .875rem; margin-bottom: .375rem; }
   .archive-row > a, .archive-row button { padding-block: .5rem; }
   .archive-row button { text-decoration: underline dotted; text-underline-offset: 4px; }
 }
+@media (max-width: 26rem) {
+  .sticky-nav-full:lang(en) .masthead-post { display: none; }
+}
 @media (max-width: 22rem) {
+  .sticky-nav-full .masthead-post { display: none; }
   .header-nav-list { font-size: .8125rem; }
 }
 
 /* Keep the search surface near its navigation without moving the archive. */
-.archive-shell:has(.search-field) .site-masthead { margin-bottom: 1rem; }
+.archive-shell:has(.search-field) .site-masthead { margin-bottom: calc(1rem + var(--collapsed-space, 0px)); }
 @media (max-width: 42rem) {
-  .archive-shell:has(.search-field) .site-masthead { margin-bottom: .5rem; }
+  .archive-shell:has(.search-field) .site-masthead { margin-bottom: calc(.5rem + var(--collapsed-space, 0px)); }
 }
 .search-field {
   display: flex;

@@ -23,7 +23,7 @@ export default function HeaderBehavior({ useSticky, fullWidth = false, htmlLang 
     const navEl = document.getElementById('sticky-nav')
     const sentinelEl = document.getElementById('header-sentinel')
 
-    if (!navEl || !sentinelEl || !useSticky) return undefined
+    if (!navEl || !sentinelEl) return undefined
 
     // Width transition animation: only animate when crossing wide↔normal boundary
     let prevWide: boolean | null = null
@@ -34,7 +34,8 @@ export default function HeaderBehavior({ useSticky, fullWidth = false, htmlLang 
       prevWide = null
     }
 
-    if (prevWide !== null && prevWide !== fullWidth) {
+    if (prevWide !== null && prevWide !== fullWidth &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const animClass = fullWidth ? 'notion-header-anim-wide' : 'notion-header-anim-normal'
       navEl.classList.add(animClass)
       // Remove the animation class after it completes so it can be re-added later
@@ -47,6 +48,9 @@ export default function HeaderBehavior({ useSticky, fullWidth = false, htmlLang 
     } catch {
       // ignore
     }
+
+    // Width changes still apply when the site disables sticky navigation.
+    if (!useSticky) return undefined
 
     let collapseRaf: number | null = null
     const observer = new window.IntersectionObserver(([entry]) => {

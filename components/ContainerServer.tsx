@@ -47,7 +47,6 @@ export default async function ContainerServer({
       />
       <div className={`wrapper ${layout === 'archive' ? 'archive-shell' : ''} ${config.font === 'serif' ? 'font-serif' : 'font-sans'}`}>
         <Header
-          archive={layout === 'archive'}
           navBarTitle={layout === 'blog' ? title || siteTitle : null}
           fullWidth={fullWidth}
           siteTitle={siteTitle}
