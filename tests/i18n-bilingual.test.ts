@@ -357,7 +357,9 @@ test('/api/search and /api/tags filter results by lang query parameter', async (
   }
 })
 
-test('FONTS_EN_SERIF and getArticleContentMaxWidthClass apply Scheme A English typography and 44rem measure', () => {
+test('both languages share a reading measure and TOC position while English keeps serif type', () => {
+  assert.equal(ARTICLE_EN_CONTENT_MAX_WIDTH_CLASS, ARTICLE_CONTENT_MAX_WIDTH_CLASS)
+  assert.equal(ARTICLE_EN_TOC_LEFT, ARTICLE_TOC_LEFT)
   assert.equal(FONTS_EN_SERIF[0], 'var(--font-source-serif-4)')
   assert.ok(
     FONTS_EN_SERIF.indexOf('var(--font-source-serif-4)') <

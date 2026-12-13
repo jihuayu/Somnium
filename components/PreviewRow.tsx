@@ -7,11 +7,12 @@ interface Props {
   href: string
   title: string
   date: string
+  showYear?: boolean
   label: string
   children: ReactNode
 }
 
-export default function PreviewRow({ href, title, date, label, children }: Props) {
+export default function PreviewRow({ href, title, date, showYear, label, children }: Props) {
   const id = useId()
   const row = useRef<HTMLLIElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -66,7 +67,7 @@ export default function PreviewRow({ href, title, date, label, children }: Props
       </Link>
       <button type="button" aria-label={label} aria-expanded={!!side} aria-controls={id}
         onClick={() => side ? close() : open()}>
-        <time dateTime={date}>{date.slice(5).replace('-', '/')}</time>
+        <time dateTime={date}>{(showYear ? date : date.slice(5)).replaceAll('-', '/')}</time>
       </button>
       <div hidden={!side} id={id} className="archive-popover" data-side={side}>
         <div className="archive-paper">{children}</div>

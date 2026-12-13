@@ -1,8 +1,7 @@
 import Link from 'next/link'
-import PreviewRow from '@/components/PreviewRow'
+import BlogPost from '@/components/BlogPost'
 import { buildLangPath, formatTagLabel, getDictionary, type SiteLang } from '@/lib/i18n'
-import { byYear, readingPaths } from '@/lib/reading'
-import { formatDate } from '@/lib/formatDate'
+import { byYear, readingPaths, readingPosition } from '@/lib/reading'
 import { config } from '@/lib/server/config'
 import type { PostData } from '@/lib/notion/filterPublishedPosts'
 
@@ -20,29 +19,17 @@ export default function Archive({ posts, lang, topics = false }: {
 
   return (
     <>
-      <h1 className="sr-only">{topics ? (en ? 'Collections' : '专题') : getDictionary(lang).site.title}</h1>
+      <h1 className="sr-only">{topics ? getDictionary(lang).nav.TOPICS : getDictionary(lang).site.title}</h1>
       {sections.map(section => (
         <section key={section.id} id={section.id} className={topics ? 'collection' : 'archive-year'}>
           <h2>{section.title}</h2>
           <ul>
             {section.posts.map(post => {
               const path = topics ? section : paths.find(p => p.posts.includes(post))
-              const index = path?.posts.indexOf(post) ?? -1
-              const next = path?.posts[index + 1]
-              const previous = path?.posts[index - 1]
-              const summary = post.summary?.trim()
               return (
-                <PreviewRow key={post.id} href={href(post.slug)} title={post.title}
-                  date={dates.get(post.id)!} label={en ? 'Preview: ' + post.title : '预览《' + post.title + '》'}>
-                  <small>{[formatDate(post.date, getDictionary(lang).localeCode, config.timezone),
-                    ...post.tags.map(tag => formatTagLabel(tag, lang))].join(' · ')}</small>
-                  {summary && <p>{summary}</p>}
-                  {path && <small>{path.title} · {index + 1} / {path.posts.length}</small>}
-                  {!summary && (next || previous) && <p>
-                    {next ? (en ? 'Next · ' : '下一篇 · ') : (en ? 'Previous · ' : '上一篇 · ')}
-                    {(next || previous)?.title}
-                  </p>}
-                </PreviewRow>
+                <BlogPost key={post.id} post={post} date={dates.get(post.id)!}
+                  basePath={config.path} lang={lang} timezone={config.timezone}
+                  path={path && readingPosition(path, post)} />
               )
             })}
           </ul>

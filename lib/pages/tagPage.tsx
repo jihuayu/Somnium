@@ -32,16 +32,11 @@ export async function renderTagPage(rawTagParam: string, lang: SiteLang = 'zh') 
   const posts = await getAllPosts({ includePages: false, lang })
   const tags = getAllTagsFromPosts(posts)
   const currentTag = resolveCanonicalTag(decodedTag, Object.keys(tags), lang)
-  const filteredPosts = posts.filter(
-    post => post && post.tags && post.tags.includes(currentTag)
-  )
-
   return (
     <SearchLayout
       tags={tags}
-      posts={filteredPosts}
+      posts={posts}
       currentTag={currentTag}
-      useNotionSearch
       lang={lang}
       switchPath={`/tag/${encodeURIComponent(currentTag)}`}
     />

@@ -18,7 +18,7 @@ export const enDictionary: SiteDictionary = {
   },
   nav: {
     INDEX: 'Posts',
-    TOPICS: 'Collections',
+    TOPICS: 'Topics',
     ABOUT: 'About',
     RSS: 'RSS',
     SEARCH: 'Search',
@@ -39,12 +39,12 @@ export const enDictionary: SiteDictionary = {
     UNTRANSLATED_HOME_LINK: 'Browse English posts →'
   },
   search: {
-    PLACEHOLDER: 'Search Articles',
+    PLACEHOLDER: 'Search posts',
     PLACEHOLDER_IN_TAG: (tag: string) => `Search in #${tag}`,
     LABEL: 'Search articles',
     LABEL_IN_TAG: (tag: string) => `Search posts in ${tag}`,
-    HINT_DEFAULT: 'Type keywords to search posts in Notion.',
-    HINT_MIN_LENGTH: (min: number) => `Type at least ${min} characters to search posts in Notion.`,
+    HINT_DEFAULT: 'Type to search posts.',
+    HINT_MIN_LENGTH: (min: number) => `Type at least ${min} characters to search.`,
     SEARCHING: 'Searching...',
     SEARCHING_STATUS: 'Searching posts.',
     SEARCH_FAILED_PREFIX: 'Search failed: ',

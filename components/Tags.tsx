@@ -8,41 +8,19 @@ interface TagsProps {
   basePath?: string
 }
 
-const Tags = ({ tags, currentTag, lang = 'zh', basePath = '' }: TagsProps) => {
-  if (!tags) return null
+export default function Tags({ tags, currentTag, lang = 'zh', basePath = '' }: TagsProps) {
+  if (!Object.keys(tags).length) return null
   return (
-    <div className="tag-container">
-      <ul className="flex max-w-full mt-4 overflow-x-auto">
-        {Object.keys(tags).map(key => {
-          const selected = key === currentTag
-          const label = formatTagLabel(key, lang)
-          return (
-            <li
-              key={key}
-              className={`mr-3 font-medium border whitespace-nowrap rounded-md transition-colors duration-150 ease-out ${
-                selected
-                  ? 'text-white bg-stone-900 border-stone-900 dark:bg-stone-100 dark:text-stone-900 dark:border-stone-100'
-                  : 'bg-transparent border-stone-200 text-stone-500 hover:border-stone-300 hover:text-stone-900 dark:border-stone-700 dark:text-stone-400 dark:hover:border-stone-500 dark:hover:text-stone-100'
-              }`}
-            >
-              <Link
-                key={key}
-                href={
-                  selected
-                    ? buildLangPath(lang, '/search', basePath)
-                    : buildLangPath(lang, `/tag/${encodeURIComponent(key)}`, basePath)
-                }
-                prefetch={false}
-                className="px-4 py-2 block"
-              >
-                {`${label} (${tags[key]})`}
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-    </div>
+    <nav className="search-tags" aria-label={lang === 'en' ? 'Filter by tag' : '按标签筛选'}>
+      <Link href={buildLangPath(lang, '/search', basePath)} aria-current={!currentTag ? 'page' : undefined}>
+        {lang === 'en' ? 'All' : '全部'}
+      </Link>
+      {Object.entries(tags).map(([tag, count]) => (
+        <Link key={tag} href={buildLangPath(lang, '/tag/' + encodeURIComponent(tag), basePath)}
+          prefetch={false} aria-current={tag === currentTag ? 'page' : undefined}>
+          {formatTagLabel(tag, lang)} <small>{count}</small>
+        </Link>
+      ))}
+    </nav>
   )
 }
-
-export default Tags

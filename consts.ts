@@ -86,23 +86,16 @@ export const FONTS_EN_SERIF = [
   'serif'
 ]
 
-// Tailwind max-width class used by Chinese article content containers (~43 CJK chars/line).
-export const ARTICLE_CONTENT_MAX_WIDTH_CLASS = 'max-w-[48rem]'
-// Tailwind max-width class used by English article content containers (~66 Latin chars/line).
-export const ARTICLE_EN_CONTENT_MAX_WIDTH_CLASS = 'max-w-[44rem]'
-// Tailwind max-width class used by Notion wide-page article containers.
+// 40rem of text plus two 1rem gutters in both languages.
+export const ARTICLE_CONTENT_MAX_WIDTH_CLASS = 'max-w-[42rem]'
+export const ARTICLE_EN_CONTENT_MAX_WIDTH_CLASS = ARTICLE_CONTENT_MAX_WIDTH_CLASS
 export const ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS = 'max-w-[60rem]'
-// Half of the Chinese article content width, in rem, used to compute TOC horizontal anchor.
-export const ARTICLE_CONTENT_HALF_WIDTH_REM = 24
-// Half of the English article content width, in rem, used to compute TOC horizontal anchor.
-export const ARTICLE_EN_CONTENT_HALF_WIDTH_REM = 22
-// Horizontal gap between article content and TOC, in rem.
-export const ARTICLE_TOC_GAP_REM = -1
-// TOC panel width in pixels.
+export const ARTICLE_CONTENT_HALF_WIDTH_REM = 21
+export const ARTICLE_EN_CONTENT_HALF_WIDTH_REM = ARTICLE_CONTENT_HALF_WIDTH_REM
+export const ARTICLE_TOC_GAP_REM = 0
 export const ARTICLE_TOC_WIDTH_PX = 260
-// Computed left offset that positions TOC to the right side of centered article content.
 export const ARTICLE_TOC_LEFT = `calc(50% + ${ARTICLE_CONTENT_HALF_WIDTH_REM + ARTICLE_TOC_GAP_REM}rem)`
-export const ARTICLE_EN_TOC_LEFT = `calc(50% + ${ARTICLE_EN_CONTENT_HALF_WIDTH_REM}rem)`
+export const ARTICLE_EN_TOC_LEFT = ARTICLE_TOC_LEFT
 // Distance from viewport top to TOC panel, in pixels.
 export const ARTICLE_TOC_TOP_PX = 72
 // Bottom safe space for TOC panel, in pixels.

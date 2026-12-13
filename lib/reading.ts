@@ -44,3 +44,16 @@ export function byYear(posts: PostData[], timeZone?: string) {
   }
   return { dates, groups }
 }
+
+// Only pass the public reading position to search, not the full collection.
+export function readingPosition(path: ReturnType<typeof readingPaths>[number], post: PostData) {
+  const index = path.posts.findIndex(p => p.slug === post.slug)
+  if (index < 0) return undefined
+  return {
+    title: path.title,
+    position: index + 1,
+    count: path.posts.length,
+    next: path.posts[index + 1]?.title,
+    previous: path.posts[index - 1]?.title
+  }
+}

@@ -39,7 +39,7 @@ export default async function ContainerServer({
   const contentWidthClass = getArticleContentMaxWidthClass(fullWidth, lang)
 
   return (
-    <div id="top">
+    <div id="top" lang={dict.htmlLang}>
       <script
         dangerouslySetInnerHTML={{
           __html: `document.documentElement.lang=${JSON.stringify(dict.htmlLang)};`
