@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import ContainerServer from '@/components/ContainerServer'
-import BlogPostServer from '@/components/BlogPostServer'
+import Archive from '@/components/Archive'
 import Pagination from '@/components/Pagination'
 import { getDictionary, type SiteLang } from '@/lib/i18n'
 import { getAllPosts } from '@/lib/notion'
@@ -40,9 +40,8 @@ export async function renderPaginationPage(page: string, lang: SiteLang = 'zh') 
   const showNext = pageNum * config.postsPerPage < totalPosts
 
   return (
-    <ContainerServer lang={lang} switchPath="/">
-      {postsToShow &&
-        postsToShow.map(post => <BlogPostServer key={post.id} post={post} lang={lang} />)}
+    <ContainerServer layout="archive" lang={lang} switchPath="/">
+      <Archive posts={postsToShow} lang={lang} />
       <Pagination page={pageNum} showNext={showNext} lang={lang} />
     </ContainerServer>
   )

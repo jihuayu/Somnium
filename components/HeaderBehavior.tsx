@@ -10,7 +10,8 @@ interface HeaderBehaviorProps {
   htmlLang?: string
 }
 
-const WIDTH_STORAGE_KEY = 'notion-header-fullwidth'
+// Kept within this document so a reload or a new tab never replays a transition.
+let previousMaxWidth = 0
 
 export default function HeaderBehavior({ useSticky, fullWidth = false, htmlLang }: HeaderBehaviorProps) {
   useIsoLayoutEffect(() => {
@@ -21,38 +22,38 @@ export default function HeaderBehavior({ useSticky, fullWidth = false, htmlLang 
 
   useIsoLayoutEffect(() => {
     const navEl = document.getElementById('sticky-nav')
+    const shell = navEl?.closest<HTMLElement>('.wrapper')
+    if (!navEl || !shell) return undefined
+
+    const limit = parseFloat(getComputedStyle(navEl).maxWidth)
+    const available = shell.clientWidth
+    const from = Math.min(previousMaxWidth, available)
+    previousMaxWidth = limit
+    if (!from || from === Math.min(limit, available) ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+
+    // Measure before animating. Untranslated articles can retain their own language's width.
+    const columns = Array.from(shell.querySelectorAll<HTMLElement>('.reading-column'), column => ({
+      column,
+      to: Math.min(parseFloat(getComputedStyle(column).maxWidth), available)
+    }))
+    const animations = columns.map(({ column, to }) => column.animate(
+      [{ maxWidth: from + 'px' }, { maxWidth: to + 'px' }],
+      { duration: 300, easing: 'ease-out' }
+    ))
+    return () => {
+      if (animations[0]?.playState === 'running') {
+        // A second navigation can interrupt the first one mid-flight.
+        previousMaxWidth = navEl.getBoundingClientRect().width || limit
+      }
+      animations.forEach(animation => animation.cancel())
+    }
+  }, [fullWidth, htmlLang])
+
+  useIsoLayoutEffect(() => {
+    const navEl = document.getElementById('sticky-nav')
     const sentinelEl = document.getElementById('header-sentinel')
-    const titleEl = document.getElementById('header-title')
-
-    if (!navEl || !sentinelEl) return undefined
-
-    // Width transition animation: only animate when crossing wide↔normal boundary
-    let prevWide: boolean | null = null
-    try {
-      const stored = sessionStorage.getItem(WIDTH_STORAGE_KEY)
-      prevWide = stored === null ? null : stored === 'true'
-    } catch {
-      prevWide = null
-    }
-
-    if (prevWide !== null && prevWide !== fullWidth) {
-      const animClass = fullWidth ? 'notion-header-anim-wide' : 'notion-header-anim-normal'
-      navEl.classList.add(animClass)
-      // Remove the animation class after it completes so it can be re-added later
-      const cleanup = () => navEl.classList.remove(animClass)
-      navEl.addEventListener('animationend', cleanup, { once: true })
-    }
-
-    try {
-      sessionStorage.setItem(WIDTH_STORAGE_KEY, String(fullWidth))
-    } catch {
-      // ignore
-    }
-
-    if (!useSticky) {
-      navEl.classList.add('remove-sticky')
-      return undefined
-    }
+    if (!useSticky || !navEl || !sentinelEl) return undefined
 
     let collapseRaf: number | null = null
     const observer = new window.IntersectionObserver(([entry]) => {
@@ -63,7 +64,16 @@ export default function HeaderBehavior({ useSticky, fullWidth = false, htmlLang 
       collapseRaf = window.requestAnimationFrame(() => {
         const sentinelBottom = entry?.boundingClientRect?.bottom ?? 0
         const shouldCollapse = sentinelBottom <= 0 && window.scrollY > 0 && !entry.isIntersecting
-        navEl.classList.toggle('sticky-nav-full', shouldCollapse)
+        // Preserve the space occupied by the expanded header, including a
+        // second navigation row on narrow screens, when it sticks.
+        if (shouldCollapse && !navEl.classList.contains('sticky-nav-full')) {
+          const expanded = navEl.offsetHeight
+          navEl.classList.add('sticky-nav-full')
+          navEl.style.setProperty('--collapsed-space', (expanded - navEl.offsetHeight) + 'px')
+        } else if (!shouldCollapse) {
+          navEl.classList.remove('sticky-nav-full')
+          navEl.style.removeProperty('--collapsed-space')
+        }
         collapseRaf = null
       })
     })
@@ -71,7 +81,7 @@ export default function HeaderBehavior({ useSticky, fullWidth = false, htmlLang 
     const handleNavClick = (event: MouseEvent) => {
       const target = event.target as EventTarget | null
       if (!target) return
-      if (target !== navEl && target !== titleEl) return
+      if (target !== navEl) return
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
 
@@ -82,10 +92,12 @@ export default function HeaderBehavior({ useSticky, fullWidth = false, htmlLang 
       if (collapseRaf !== null) {
         window.cancelAnimationFrame(collapseRaf)
       }
+      navEl.classList.remove('sticky-nav-full')
+      navEl.style.removeProperty('--collapsed-space')
       observer.disconnect()
       navEl.removeEventListener('click', handleNavClick)
     }
-  }, [useSticky, fullWidth])
+  }, [useSticky])
 
   return null
 }

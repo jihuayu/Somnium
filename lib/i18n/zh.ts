@@ -18,6 +18,7 @@ export interface SiteDictionary {
   }
   nav: {
     INDEX: string
+    TOPICS: string
     ABOUT: string
     RSS: string
     SEARCH: string
@@ -74,7 +75,8 @@ export const zhDictionary: SiteDictionary = {
     absoluteDateTimeFormat: 'YYYY年M月D日 HH:mm:ss'
   },
   nav: {
-    INDEX: '博客',
+    INDEX: '文章',
+    TOPICS: '专题',
     ABOUT: '关于',
     RSS: '订阅',
     SEARCH: '搜索',

@@ -39,13 +39,13 @@ export default async function ContainerServer({
   const contentWidthClass = getArticleContentMaxWidthClass(fullWidth, lang)
 
   return (
-    <div id="top">
+    <div id="top" lang={dict.htmlLang}>
       <script
         dangerouslySetInnerHTML={{
           __html: `document.documentElement.lang=${JSON.stringify(dict.htmlLang)};`
         }}
       />
-      <div className={`wrapper ${config.font === 'serif' ? 'font-serif' : 'font-sans'}`}>
+      <div className={`wrapper ${layout === 'archive' ? 'archive-shell' : ''} ${config.font === 'serif' ? 'font-serif' : 'font-sans'}`}>
         <Header
           navBarTitle={layout === 'blog' ? title || siteTitle : null}
           fullWidth={fullWidth}
@@ -71,7 +71,7 @@ export default async function ContainerServer({
         />
         <main
           className={cn(
-            'flex-grow transition-all',
+            'flex-grow',
             layout !== 'blog' && ['self-center w-full px-4', contentWidthClass]
           )}
         >

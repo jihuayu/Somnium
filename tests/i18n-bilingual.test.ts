@@ -6,14 +6,11 @@ import { GET as getTags } from '../app/api/tags/route'
 import {
   ARTICLE_CONTENT_MAX_WIDTH_CLASS,
   ARTICLE_EN_CONTENT_MAX_WIDTH_CLASS,
-  ARTICLE_EN_TOC_LEFT,
-  ARTICLE_TOC_LEFT,
   ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS,
   FONTS_EN_SANS,
   FONTS_EN_SERIF,
   FONTS_SERIF,
-  getArticleContentMaxWidthClass,
-  getArticleTocLeft
+  getArticleContentMaxWidthClass
 } from '../consts'
 import { formatDate } from '../lib/formatDate'
 import {
@@ -357,7 +354,10 @@ test('/api/search and /api/tags filter results by lang query parameter', async (
   }
 })
 
-test('FONTS_EN_SERIF and getArticleContentMaxWidthClass apply Scheme A English typography and 44rem measure', () => {
+test('reading columns use 48rem for Chinese, 44rem for English and 60rem for wide articles', () => {
+  assert.equal(ARTICLE_CONTENT_MAX_WIDTH_CLASS, 'reading-column max-w-[48rem]')
+  assert.equal(ARTICLE_EN_CONTENT_MAX_WIDTH_CLASS, 'reading-column max-w-[44rem]')
+  assert.equal(ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS, 'reading-column max-w-[60rem]')
   assert.equal(FONTS_EN_SERIF[0], 'var(--font-source-serif-4)')
   assert.ok(
     FONTS_EN_SERIF.indexOf('var(--font-source-serif-4)') <
@@ -369,8 +369,4 @@ test('FONTS_EN_SERIF and getArticleContentMaxWidthClass apply Scheme A English t
   assert.equal(getArticleContentMaxWidthClass(false, 'en-US'), ARTICLE_EN_CONTENT_MAX_WIDTH_CLASS)
   assert.equal(getArticleContentMaxWidthClass(true, 'en'), ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS)
   assert.equal(getArticleContentMaxWidthClass(true, 'zh'), ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS)
-
-  assert.equal(getArticleTocLeft('zh'), ARTICLE_TOC_LEFT)
-  assert.equal(getArticleTocLeft('en'), ARTICLE_EN_TOC_LEFT)
-  assert.equal(getArticleTocLeft('en-US'), ARTICLE_EN_TOC_LEFT)
 })

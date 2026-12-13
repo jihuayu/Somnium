@@ -1,3 +1,6 @@
+import Link from 'next/link'
+import { getArticleContentMaxWidthClass } from '@/consts'
+import { readingPaths } from '@/lib/reading'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { cache } from 'react'
@@ -184,6 +187,10 @@ export async function renderSlugPage(slug: string, lang: SiteLang = 'zh') {
   const fullWidth = post.fullWidth ?? false
   const isPage = post.type?.[0] === 'Page'
 
+  const paths = isPage || isFallback ? [] : readingPaths((await getSlugPageState(lang)).langPosts, lang)
+  const collection = paths.find(group => group.posts.includes(post))
+  const position = collection?.posts.indexOf(post) ?? -1
+  const next = collection?.posts[position + 1]
   const untranslatedFallback: UntranslatedFallbackBanner | null = isFallback && !isPage
     ? {
         message: dict.post.UNTRANSLATED_FALLBACK_BANNER,
@@ -214,7 +221,20 @@ export async function renderSlugPage(slug: string, lang: SiteLang = 'zh') {
         pagePreviewMap={pagePreviewMap}
         lang={lang}
         untranslatedFallback={untranslatedFallback}
-      />
+      >
+        {collection && (
+          <aside className={`mx-auto mt-14 px-4 ${getArticleContentMaxWidthClass(fullWidth, lang)}`}>
+            <Link className="text-sm text-stone-500 dark:text-stone-400 hover:underline"
+              href={buildLangPath(lang, '/topics', basePath) + '#' + collection.id}>
+              {collection.title} · {position + 1} / {collection.posts.length}
+            </Link>
+            {next && <Link className="block mt-2 hover:underline underline-offset-4"
+              href={buildLangPath(lang, next.slug, basePath)}>
+              {lang === 'en' ? 'Next' : '下一篇'} · {next.title} →
+            </Link>}
+          </aside>
+        )}
+      </SlugPostClient>
       <Comments
         frontMatter={post}
         comment={config.comment}

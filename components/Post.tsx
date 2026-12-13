@@ -4,8 +4,7 @@ import {
   ARTICLE_TOC_MAX_HEIGHT,
   ARTICLE_TOC_TOP_PX,
   ARTICLE_TOC_WIDTH_PX,
-  getArticleContentMaxWidthClass,
-  getArticleTocLeft
+  getArticleContentMaxWidthClass
 } from '@/consts'
 import { getDictionary, type SiteLang } from '@/lib/i18n'
 import { config } from '@/lib/server/config'
@@ -98,7 +97,7 @@ export default function Post(props: PostProps) {
       )}
       {hasTitle && (
         <h1 className={cn(
-          'w-full font-serif font-semibold text-[2rem] leading-tight tracking-[-0.025em] text-stone-900 dark:text-stone-100',
+          'w-full font-semibold text-[1.65rem] md:text-[1.9rem] leading-snug tracking-tight [overflow-wrap:anywhere] text-stone-900 dark:text-stone-100',
           contentWidthClass,
           'px-4'
         )}>
@@ -107,19 +106,18 @@ export default function Post(props: PostProps) {
       )}
       {!isPage && (
         <nav className={cn(
-          'w-full flex mt-6 items-start text-sm text-stone-400 dark:text-stone-500',
+          'w-full flex flex-wrap gap-x-3 gap-y-1 mt-3 mb-7 items-center text-sm text-stone-500 dark:text-stone-400',
           contentWidthClass,
           'px-4'
         )}>
-          <div className="flex mb-4">
+          <div className="flex">
             <a href={config.socialLink || '#'} className="flex hover:text-stone-700 dark:hover:text-stone-300 transition-colors duration-150 ease-out">
-              <p className="ml-2 md:block">{author}</p>
+              {author}
             </a>
-            <span className="block">&nbsp;/&nbsp;</span>
           </div>
-          <div className="mr-2 mb-4 md:ml-0">
+          <time dateTime={new Date(post.date).toISOString()}>
             {formatDate(post.date, localeCode, config.timezone)}
-          </div>
+          </time>
           {post.tags && (
             <div className="flex flex-nowrap max-w-full overflow-x-auto article-tags">
               {post.tags.map(tag => (
@@ -129,8 +127,8 @@ export default function Post(props: PostProps) {
           )}
         </nav>
       )}
-      <div className={cn('self-stretch relative', isPage ? hasTitle && 'mt-4 md:mt-6' : !usesChineseTypography && '-mt-4')}>
-        <div className={`mx-auto w-full ${contentWidthClass} px-4`} lang={getDictionary(contentLang).htmlLang}>
+      <div className={cn('relative w-full px-4', contentWidthClass, isPage && hasTitle && 'mt-4 md:mt-6')}>
+        <div lang={getDictionary(contentLang).htmlLang}>
           <NotionRenderer
             document={document}
             linkPreviewMap={linkPreviewMap}
@@ -142,9 +140,9 @@ export default function Post(props: PostProps) {
         </div>
         {!fullWidth && (
           <div
-            className="hidden xl:block absolute top-0 bottom-0"
+            className="hidden xl:block absolute left-full top-0 bottom-0"
             style={{
-              left: getArticleTocLeft(contentLang),
+              maxWidth: 'calc((100vw - 100%) / 2 - 1rem)',
               width: `${ARTICLE_TOC_WIDTH_PX}px`
             }}
           >

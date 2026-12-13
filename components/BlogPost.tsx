@@ -1,34 +1,43 @@
-import Link from 'next/link'
+import PreviewRow from '@/components/PreviewRow'
 import { formatDate } from '@/lib/formatDate'
+import { buildLangPath, formatTagLabel, getDictionary, type SiteLang } from '@/lib/i18n'
 import type { PostData } from '@/lib/notion/filterPublishedPosts'
+
+export interface ReadingPosition {
+  title: string
+  position: number
+  count: number
+  next?: string
+  previous?: string
+}
 
 interface BlogPostProps {
   post: PostData
-  blogPath: string
-  lang: string
+  basePath?: string
+  lang: SiteLang
   timezone?: string
+  date: string
+  showYear?: boolean
+  path?: ReadingPosition
 }
 
-const BlogPost = ({ post, blogPath, lang, timezone }: BlogPostProps) => {
+export default function BlogPost({ post, basePath, lang, timezone, date, showYear, path }: BlogPostProps) {
+  const en = lang === 'en'
+  const summary = post.summary?.trim()
+  const metadata = [
+    formatDate(post.date, getDictionary(lang).localeCode, timezone),
+    ...post.tags.map(tag => formatTagLabel(tag, lang))
+  ]
   return (
-    <Link href={`${blogPath}/${post.slug}`} prefetch={false} className="group block">
-      <article key={post.id} className="mb-10 md:mb-12">
-        <header className="flex flex-col justify-between md:flex-row md:items-baseline md:gap-6">
-          <h2 className="text-lg md:text-2xl font-serif font-semibold mb-1.5 cursor-pointer text-stone-900 dark:text-stone-100 tracking-tight underline-offset-[5px] decoration-1 decoration-stone-300 dark:decoration-stone-600 group-hover:underline">
-            {post.title}
-          </h2>
-          <time className="flex-shrink-0 text-sm tabular-nums tracking-wide text-stone-400 dark:text-stone-500">
-            {formatDate(post.date, lang, timezone)}
-          </time>
-        </header>
-        <main>
-          <p className={typeof lang === 'string' && lang.toLowerCase().startsWith('en') ? 'hidden md:block font-serif text-[1.05rem] leading-[1.68] tracking-normal text-stone-600 dark:text-stone-400' : 'hidden md:block leading-8 text-stone-600 dark:text-stone-400'}>
-            {post.summary}
-          </p>
-        </main>
-      </article>
-    </Link>
+    <PreviewRow pageId={post.id} href={buildLangPath(lang, post.slug, basePath)} title={post.title}
+      date={date} showYear={showYear} label={en ? 'Preview: ' + post.title : '预览《' + post.title + '》'}>
+      <small>{metadata.join(' · ')}</small>
+      {summary && <p>{summary}</p>}
+      {path && <small>{path.title} · {path.position} / {path.count}</small>}
+      {!summary && (path?.next || path?.previous) && <p>
+        {path.next ? (en ? 'Next · ' : '下一篇 · ') : (en ? 'Previous · ' : '上一篇 · ')}
+        {path.next || path.previous}
+      </p>}
+    </PreviewRow>
   )
 }
-
-export default BlogPost
