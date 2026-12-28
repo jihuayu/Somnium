@@ -19,6 +19,7 @@ export const enDictionary: SiteDictionary = {
   nav: {
     INDEX: 'Posts',
     TOPICS: 'Topics',
+    LIFE: 'Life',
     ABOUT: 'About',
     RSS: 'RSS',
     SEARCH: 'Search',
