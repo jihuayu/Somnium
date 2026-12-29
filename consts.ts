@@ -87,7 +87,7 @@ export const FONTS_EN_SERIF = [
 ]
 
 // All columns share a marker so a route change can animate them together.
-export const ARTICLE_CONTENT_MAX_WIDTH_CLASS = 'reading-column max-w-[48rem]'
+export const ARTICLE_CONTENT_MAX_WIDTH_CLASS = 'reading-column max-w-[44rem]'
 export const ARTICLE_EN_CONTENT_MAX_WIDTH_CLASS = 'reading-column max-w-[44rem]'
 export const ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS = 'reading-column max-w-[60rem]'
 export const ARTICLE_TOC_WIDTH_PX = 260
