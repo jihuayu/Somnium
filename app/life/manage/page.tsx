@@ -25,7 +25,7 @@ export default async function LifeManagePage() {
       <header className="mb-6">
         <h1 className="text-xl font-medium text-stone-900 dark:text-stone-100">生活管理工作台</h1>
         <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-          默认打开「待核对」队列；工作稿修改不会自动公开，发布与撤回均通过版本化快照事务执行。
+          新记录默认仅自己可见。修改草稿不会改变已公开的版本。
         </p>
       </header>
       <AuthorGate><ManageWorkspaceClient /></AuthorGate>

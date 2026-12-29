@@ -33,7 +33,9 @@ const INBOX_GROUPS: AdminInboxGroupKind[] = [
 
 export default function ManageWorkspaceClient() {
   const adminClient = useMemo(() => createLifeAdminClient(), [])
-  const [activeTab, setActiveTab] = useState<ManageTab>('inbox')
+  const [activeTab, setActiveTab] = useState<ManageTab>('all')
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+  const [previewId, setPreviewId] = useState<string | null>(null)
   const [selectedGroup, setSelectedGroup] = useState<AdminInboxGroupKind | 'all'>('all')
 
   const [inboxItems, setInboxItems] = useState<AdminInboxItem[]>([])
@@ -140,7 +142,7 @@ export default function ManageWorkspaceClient() {
               type="button"
               role="tab"
               aria-selected={activeTab === tab.key}
-              onClick={() => setActiveTab(tab.key)}
+              onClick={() => { setPreviewId(null); setActiveTab(tab.key) }}
               className={`rounded-full px-3.5 py-1.5 ${
                 activeTab === tab.key
                   ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
@@ -367,11 +369,29 @@ export default function ManageWorkspaceClient() {
                   </Link>
                   <button
                     type="button"
-                    onClick={() => setActiveTab('publish')}
+                    onClick={() => { setPreviewId(moment.id); setActiveTab('publish') }}
                     className="rounded border border-stone-300 px-2.5 py-1 text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-200"
                   >
                     发布预览
                   </button>
+                  {!moment.publishedRevision && (
+                    confirmDelete === moment.id ? (
+                      <>
+                        <button type="button" onClick={() => setConfirmDelete(null)}>取消</button>
+                        <button type="button" className="text-red-700 dark:text-red-400" onClick={async () => {
+                          setConfirmDelete(null)
+                          try {
+                            const result = await adminClient.deleteMoment(moment.id, moment.version)
+                            if (!result.deleted) throw new Error('服务端未确认删除，请刷新核对。')
+                            setMoments(items => items.filter(item => item.id !== moment.id))
+                            setStatusNotice('已删除私密草稿。')
+                          } catch {
+                            setStatusNotice('删除未确认，请刷新核对。')
+                          }
+                        }}>确认删除草稿</button>
+                      </>
+                    ) : <button type="button" onClick={() => setConfirmDelete(moment.id)}>删除草稿</button>
+                  )}
                 </div>
               </div>
             ))
@@ -521,7 +541,7 @@ export default function ManageWorkspaceClient() {
       {/* Tab 4: 公开预览 */}
       {activeTab === 'publish' && (
         <PublishPreview
-          drafts={moments}
+          drafts={previewId ? moments.filter(item => item.id === previewId) : moments}
           onRequestServerPreview={
             entities => adminClient.previewPublish(entities)
           }
