@@ -10,8 +10,8 @@ const markdownAccept = {
 } as const
 
 // HTML page paths: everything except API routes, Next internals, well-known
-// endpoints, the feed and static files with an extension.
-const HTML_PAGE_SOURCE = '/((?!api/|_next/|\\.well-known/|feed$|en/feed$|.*\\.[^/]*$).*)'
+// endpoints, the feed, Life routes, and static files with an extension.
+const HTML_PAGE_SOURCE = '/((?!api/|_next/|\\.well-known/|feed$|en/feed$|life(?:/|$)|trip(?:/|$)|food(?:/|$)|map(?:/|$)|.*\\.[^/]*$).*)'
 
 const nextConfig: NextConfig = {
   experimental: {
@@ -113,12 +113,12 @@ const nextConfig: NextConfig = {
           destination: '/.well-known/home.md/en/search'
         },
         {
-          source: '/en/:slug((?!api|feed|docs|_next|.*\\..*).*)',
+          source: '/en/:slug((?!api|feed|docs|life|trip|food|map|_next|.*\\..*).*)',
           has: [markdownAccept],
           destination: '/.well-known/home.md/en/:slug'
         },
         {
-          source: '/:slug((?!api|feed|en|docs|_next|.*\\..*).*)',
+          source: '/:slug((?!api|feed|en|docs|life|trip|food|map|_next|.*\\..*).*)',
           has: [markdownAccept],
           destination: '/.well-known/home.md/:slug'
         }

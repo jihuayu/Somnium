@@ -31,6 +31,7 @@ export default async function ContainerServer({
   const siteTitle = lang === 'en' ? dict.site.title : (config.title || dict.site.title)
   const siteDescription = lang === 'en' ? dict.site.description : (config.description || dict.site.description)
   const homePath = buildLangPath(lang, '/', basePath)
+  const lifePath = buildLangPath('zh', '/life', basePath)
   const aboutPath = buildLangPath(lang, '/about', basePath)
   const feedPath = buildLangPath(lang, '/feed', basePath)
   const searchPath = buildLangPath(lang, '/search', basePath)
@@ -52,6 +53,7 @@ export default async function ContainerServer({
           siteTitle={siteTitle}
           siteDescription={siteDescription}
           path={homePath}
+          lifePath={lifePath}
           aboutPath={aboutPath}
           feedPath={feedPath}
           searchPath={searchPath}

@@ -11,6 +11,7 @@ interface HeaderProps {
   siteTitle: string
   siteDescription: string
   path: string
+  lifePath?: string
   aboutPath: string
   feedPath: string
   searchPath: string
@@ -22,13 +23,14 @@ interface HeaderProps {
 }
 
 export default function Header({
-  navBarTitle, fullWidth, siteTitle, siteDescription, path, aboutPath,
+  navBarTitle, fullWidth, siteTitle, siteDescription, path, lifePath = '/life', aboutPath,
   feedPath, searchPath, showAbout, autoCollapsedNavBar, navLocale, langSwitch, htmlLang
 }: HeaderProps) {
   const contentWidthClass = getArticleContentMaxWidthClass(fullWidth, htmlLang)
-  const links = [
+  const links: Array<{ name: string; to: string; external?: boolean; prefetch?: boolean }> = [
     { name: navLocale.INDEX, to: path },
     { name: navLocale.TOPICS, to: (path === '/' ? '' : path) + '/topics' },
+    { name: navLocale.LIFE, to: lifePath, prefetch: false },
     ...(showAbout ? [{ name: navLocale.ABOUT, to: aboutPath }] : []),
     { name: navLocale.RSS, to: feedPath, external: true },
     { name: navLocale.SEARCH, to: searchPath }
@@ -49,11 +51,17 @@ export default function Header({
           </Link>
           <a href="#top" className="masthead-post" id="header-title">{navBarTitle || siteTitle}</a>
         </div>
-        <nav>
+        <nav aria-label="Primary">
           <ul className="header-nav-list">
             {links.map(link => (
               <li key={link.to}>
-                <Link href={link.to} target={link.external ? '_blank' : undefined}>{link.name}</Link>
+                <Link
+                  href={link.to}
+                  target={link.external ? '_blank' : undefined}
+                  prefetch={link.prefetch}
+                >
+                  {link.name}
+                </Link>
               </li>
             ))}
             {langSwitch && <li><LanguageSwitcher {...langSwitch} /></li>}

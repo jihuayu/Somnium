@@ -13,6 +13,9 @@ export function GET() {
   const body = [
     'User-agent: *',
     'Allow: /',
+    'Disallow: /life/new',
+    'Disallow: /life/edit/',
+    'Disallow: /life/manage',
     'Content-Signal: ai-train=no, search=yes, ai-input=no',
     '',
     `Host: ${siteOrigin}`,

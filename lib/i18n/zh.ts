@@ -19,6 +19,7 @@ export interface SiteDictionary {
   nav: {
     INDEX: string
     TOPICS: string
+    LIFE: string
     ABOUT: string
     RSS: string
     SEARCH: string
@@ -77,6 +78,7 @@ export const zhDictionary: SiteDictionary = {
   nav: {
     INDEX: '文章',
     TOPICS: '专题',
+    LIFE: '生活',
     ABOUT: '关于',
     RSS: '订阅',
     SEARCH: '搜索',
