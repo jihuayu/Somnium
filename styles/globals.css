@@ -143,8 +143,8 @@ body::-webkit-scrollbar-thumb {
 .article-tags::-webkit-scrollbar { width: 0; }
 
 .notion.article-body {
-  --no-leading: 1.8;
-  --notion-text-color: #37352f;
+  --no-leading: 1.75;
+  --notion-text-color: #252420;
   font-family:
     -apple-system,
     BlinkMacSystemFont,
@@ -152,13 +152,20 @@ body::-webkit-scrollbar-thumb {
     "Microsoft YaHei",
     "Noto Sans CJK SC",
     sans-serif;
-  font-size: 17px;
+  font-size: 1rem;
   font-weight: 400;
   line-height: var(--no-leading);
   letter-spacing: 0;
   overflow-wrap: break-word;
   text-align: start;
+  text-spacing-trim: trim-both;
 }
+
+article:has(.article-body) > h1,
+.notion.article-body h1 { font-size: 1.5rem; }
+.notion.article-body h2 { font-size: 1.25rem; }
+.notion.article-body h3 { font-size: 1.0625rem; }
+.notion.article-body h4 { font-size: 1rem; }
 
 .article-body p {
   margin: 0 0 1em;

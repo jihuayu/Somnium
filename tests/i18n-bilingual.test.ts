@@ -354,8 +354,8 @@ test('/api/search and /api/tags filter results by lang query parameter', async (
   }
 })
 
-test('reading columns use 48rem for Chinese, 44rem for English and 60rem for wide articles', () => {
-  assert.equal(ARTICLE_CONTENT_MAX_WIDTH_CLASS, 'reading-column max-w-[48rem]')
+test('reading columns use 44rem for Chinese and English and 60rem for wide articles', () => {
+  assert.equal(ARTICLE_CONTENT_MAX_WIDTH_CLASS, 'reading-column max-w-[44rem]')
   assert.equal(ARTICLE_EN_CONTENT_MAX_WIDTH_CLASS, 'reading-column max-w-[44rem]')
   assert.equal(ARTICLE_WIDE_CONTENT_MAX_WIDTH_CLASS, 'reading-column max-w-[60rem]')
   assert.equal(FONTS_EN_SERIF[0], 'var(--font-source-serif-4)')
