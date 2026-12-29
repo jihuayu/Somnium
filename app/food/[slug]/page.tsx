@@ -49,7 +49,7 @@ export default async function FoodDetailPage({ params }: FoodDetailPageProps) {
       notFound()
     }
     return (
-      <ContainerServer title="餐厅食记" lang="zh" switchPath="/" hasTranslation={false}>
+      <ContainerServer fullWidth title="餐厅食记" lang="zh" switchPath="/" hasTranslation={false}>
         <LifeSubnav active="food" />
         <div className="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
           暂时无法加载该分店信息，请稍后重试。
@@ -64,7 +64,7 @@ export default async function FoodDetailPage({ params }: FoodDetailPageProps) {
   const mealStats = computeDeterministicMealStats(restaurant.visits)
 
   return (
-    <ContainerServer title={displayTitle} lang="zh" switchPath="/" hasTranslation={false}>
+    <ContainerServer fullWidth title={displayTitle} lang="zh" switchPath="/" hasTranslation={false}>
       <LifeRefreshOnFocus />
       <LifeSubnav active="food" />
 

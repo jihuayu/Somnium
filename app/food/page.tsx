@@ -29,7 +29,7 @@ export default async function FoodPage({ searchParams }: FoodPageProps) {
 
   if (!isAtriumLifeConfigured()) {
     return (
-      <ContainerServer title="食记" lang="zh" switchPath="/" hasTranslation={false}>
+      <ContainerServer fullWidth title="食记" lang="zh" switchPath="/" hasTranslation={false}>
         <LifeSubnav active="food" />
         <p className="rounded-md border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500 dark:border-stone-700">
           生活公开服务尚未启用。
@@ -55,7 +55,7 @@ export default async function FoodPage({ searchParams }: FoodPageProps) {
   }
 
   return (
-    <ContainerServer title="食记" lang="zh" switchPath="/" hasTranslation={false}>
+    <ContainerServer fullWidth title="食记" lang="zh" switchPath="/" hasTranslation={false}>
       <LifeRefreshOnFocus />
       <LifeSubnav active="food" />
 

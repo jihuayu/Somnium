@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function LifeNewPage() {
   return (
-    <ContainerServer title="快速记录" lang="zh" switchPath="/" hasTranslation={false}>
+    <ContainerServer fullWidth title="快速记录" lang="zh" switchPath="/" hasTranslation={false}>
       <LifeSubnav active="manage" showAdminLinks />
       <header className="mb-6">
         <h1 className="text-xl font-medium text-stone-900 dark:text-stone-100">快速记录</h1>

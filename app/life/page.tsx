@@ -33,7 +33,7 @@ export default async function LifePage({ searchParams }: LifePageProps) {
 
   if (!isAtriumLifeConfigured()) {
     return (
-      <ContainerServer title="生活" lang="zh" switchPath="/" hasTranslation={false}>
+      <ContainerServer fullWidth title="生活" lang="zh" switchPath="/" hasTranslation={false}>
         <LifeSubnav active="life" />
         <div className="rounded-md border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500 dark:border-stone-700 dark:text-stone-400">
           生活公开服务尚未启用或未配置 `ATRIUM_LIFE_API_URL`。
@@ -62,7 +62,7 @@ export default async function LifePage({ searchParams }: LifePageProps) {
   }
 
   return (
-    <ContainerServer title="生活" lang="zh" switchPath="/" hasTranslation={false}>
+    <ContainerServer fullWidth title="生活" lang="zh" switchPath="/" hasTranslation={false}>
       <LifeRefreshOnFocus />
       <LifeSubnav active="life" />
 

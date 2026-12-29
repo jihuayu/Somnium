@@ -37,7 +37,7 @@ export default async function TripListPage({ searchParams }: TripListPageProps) 
 
   if (!isAtriumLifeConfigured()) {
     return (
-      <ContainerServer title="旅程" lang="zh" switchPath="/" hasTranslation={false}>
+      <ContainerServer fullWidth title="旅程" lang="zh" switchPath="/" hasTranslation={false}>
         <LifeSubnav active="trip" />
         <p className="rounded-md border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500 dark:border-stone-700">
           生活公开服务尚未启用。
@@ -60,7 +60,7 @@ export default async function TripListPage({ searchParams }: TripListPageProps) 
   const visibleTrips = filterTripsByYear(trips, selectedYear)
 
   return (
-    <ContainerServer title="旅程" lang="zh" switchPath="/" hasTranslation={false}>
+    <ContainerServer fullWidth title="旅程" lang="zh" switchPath="/" hasTranslation={false}>
       <LifeRefreshOnFocus />
       <LifeSubnav active="trip" />
 

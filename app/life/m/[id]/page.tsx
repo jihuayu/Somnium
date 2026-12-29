@@ -49,7 +49,7 @@ export default async function MomentDetailPage({ params }: MomentDetailPageProps
       notFound()
     }
     return (
-      <ContainerServer title="生活记录" lang="zh" switchPath="/" hasTranslation={false}>
+      <ContainerServer fullWidth title="生活记录" lang="zh" switchPath="/" hasTranslation={false}>
         <LifeSubnav active="life" />
         <div className="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
           暂时无法加载该条记录，请稍后重试。
@@ -64,7 +64,7 @@ export default async function MomentDetailPage({ params }: MomentDetailPageProps
     typeof moment.meal?.totalMinor === 'number' && Number.isFinite(moment.meal.totalMinor)
 
   return (
-    <ContainerServer title={`${kindLabel} · ${moment.localDay}`} lang="zh" switchPath="/" hasTranslation={false}>
+    <ContainerServer fullWidth title={`${kindLabel} · ${moment.localDay}`} lang="zh" switchPath="/" hasTranslation={false}>
       <LifeRefreshOnFocus />
       <LifeSubnav active="life" />
 

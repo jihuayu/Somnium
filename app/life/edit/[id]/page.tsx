@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: LifeEditPageProps): Promise<M
 export default async function LifeEditPage({ params }: LifeEditPageProps) {
   const { id } = await params
   return (
-    <ContainerServer title="编辑记录" lang="zh" switchPath="/" hasTranslation={false}>
+    <ContainerServer fullWidth title="编辑记录" lang="zh" switchPath="/" hasTranslation={false}>
       <LifeSubnav active="manage" showAdminLinks />
       <header className="mb-6">
         <h1 className="text-xl font-medium text-stone-900 dark:text-stone-100">编辑与纠错</h1>
