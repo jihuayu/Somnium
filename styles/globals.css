@@ -72,7 +72,7 @@ body::-webkit-scrollbar-thumb {
 
 .wrapper {
   --muted: #63635e;
-  --paper: var(--article-paper, #fff);
+  --paper: #fff;
 }
 .dark .wrapper {
   --muted: #aaa8a3;
@@ -142,10 +142,6 @@ body::-webkit-scrollbar-thumb {
 }
 .article-tags::-webkit-scrollbar { width: 0; }
 
-html:not(.dark) body:has(.article-body) {
-  --article-paper: #fdfdfc;
-  background-color: var(--article-paper);
-}
 .notion.article-body {
   --no-leading: 1.75;
   --notion-text-color: #252420;
