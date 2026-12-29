@@ -4,7 +4,7 @@ import {
   AtriumLifeApiError,
   createAtriumLifeClient,
   isAtriumLifeNotFoundError,
-  parsePublicMoment
+  parsePublicMoment, parsePublicMapResponse
 } from '../lib/server/atriumLife'
 import { createAtriumLifeFixtureServer } from './fixtures/atrium-life-fixture.mjs'
 import { FIXTURE_WITHDRAWN_MOMENT_ID } from '../lib/life/fixtureData'
@@ -115,4 +115,14 @@ test('atriumLife client uses cache: no-store, omits Cookie/Authorization, and ha
   } finally {
     await new Promise<void>(resolve => server.close(() => resolve()))
   }
+})
+
+test('地图接受生产 points、tripLines 和仅年份的路线', () => {
+  const data = parsePublicMapResponse({
+    points: [{ id: 'a', level: 'city', label: '上海', lat: 31, lng: 121, years: [2025], slug: 'private' }],
+    tripLines: [{ tripId: 'b', slug: 'trip', title: '旅程', year: 2026, segments: [[[121,31],[122,32]]] }]
+  })
+  assert.equal(data.places[0].slug, null)
+  assert.equal(data.trips[0].id, 'b')
+  assert.deepEqual(data.years, [2026, 2025])
 })

@@ -4,10 +4,9 @@ import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { LIFE_KIND_LABELS } from '@/lib/life/grouping'
-import { toTripMapOverview } from '@/lib/life/tripMapAdapter'
 import type { LifeMomentKind, PublicMapPlace, PublicMapResponse } from '@/lib/life/types'
 import PlaceDrawer from './PlaceDrawer'
-import TripMapClient from './TripMapClient'
+import PublicAtlas from './PublicAtlas'
 
 interface MapExplorerClientProps {
   initialData: PublicMapResponse
@@ -25,7 +24,6 @@ export default function MapExplorerClient({
   const router = useRouter()
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null)
 
-  const overview = useMemo(() => toTripMapOverview(initialData), [initialData])
   const selectedPlace: PublicMapPlace | null = useMemo(
     () => initialData.places.find(p => p.id === selectedPlaceId) ?? null,
     [initialData.places, selectedPlaceId]
@@ -115,6 +113,8 @@ export default function MapExplorerClient({
         </p>
       )}
 
+      <div className={initialData.places.length ? 'grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]' : 'space-y-4'}>
+      <PublicAtlas data={initialData} select={setSelectedPlaceId} />
       {initialData.places.length === 0 ? (
         <div className="rounded-md border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500 dark:border-stone-700 dark:text-stone-400">
           <p>当前筛选条件下暂无公开地点。</p>
@@ -129,13 +129,6 @@ export default function MapExplorerClient({
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <TripMapClient
-            places={overview.places}
-            activeStopId={selectedPlaceId}
-            onSelectPlace={setSelectedPlaceId}
-          />
-
           <section aria-label="公开地点同步列表" className="space-y-3">
             <h2 className="text-sm font-medium text-stone-900 dark:text-stone-100">
               地点列表 ({initialData.places.length})
@@ -177,7 +170,7 @@ export default function MapExplorerClient({
                         prefetch={false}
                         className="underline decoration-stone-300 underline-offset-2 hover:text-stone-900 dark:hover:text-stone-100"
                       >
-                        {trip.title} ({trip.startDate} – {trip.endDate})
+                        {trip.title} ({trip.startDate ? trip.startDate + ' – ' + trip.endDate : trip.years.join('、')})
                       </Link>
                     </li>
                   ))}
@@ -185,8 +178,8 @@ export default function MapExplorerClient({
               </div>
             )}
           </section>
-        </div>
       )}
+      </div>
 
       <PlaceDrawer place={selectedPlace} onClose={() => setSelectedPlaceId(null)} />
     </div>

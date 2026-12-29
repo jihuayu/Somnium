@@ -491,7 +491,7 @@ export function parsePublicMapResponse(value: unknown): PublicMapResponse {
   if (!isRecord(value)) {
     throw new AtriumLifeResponseError('Invalid PublicMapResponse: expected an object')
   }
-  const rawPlaces = Array.isArray(value.places) ? value.places : []
+  const rawPlaces = Array.isArray(value.points) ? value.points : Array.isArray(value.places) ? value.places : []
   const places: PublicMapPlace[] = []
   for (const item of rawPlaces) {
     if (!isRecord(item)) continue
@@ -534,19 +534,19 @@ export function parsePublicMapResponse(value: unknown): PublicMapResponse {
     })
   }
 
-  const rawTrips = Array.isArray(value.trips) ? value.trips : []
+  const rawTrips = Array.isArray(value.tripLines) ? value.tripLines : Array.isArray(value.trips) ? value.trips : []
   const trips: PublicMapTripLine[] = []
   for (const item of rawTrips) {
     if (!isRecord(item)) continue
-    const id = asString(item.id)
+    const id = asString(item.tripId) || asString(item.id)
     const slug = asString(item.slug)
     const title = asString(item.title)
     const startDate = asString(item.startDate)
     const endDate = asString(item.endDate) || startDate
-    if (!id || !slug || !title || !startDate) continue
+    if (!id || !slug || !title || (!startDate && !Number.isSafeInteger(item.year))) continue
     const years = Array.isArray(item.years)
       ? item.years.filter((y): y is number => typeof y === 'number' && Number.isSafeInteger(y))
-      : []
+      : Number.isSafeInteger(item.year) ? [Number(item.year)] : []
     const segments: Array<Array<readonly [number, number]>> = []
     if (Array.isArray(item.segments)) {
       for (const seg of item.segments) {
@@ -572,7 +572,7 @@ export function parsePublicMapResponse(value: unknown): PublicMapResponse {
 
   const years = Array.isArray(value.years)
     ? value.years.filter((y): y is number => typeof y === 'number' && Number.isSafeInteger(y))
-    : []
+    : [...new Set([...places, ...trips].flatMap(item => item.years))].sort((a, b) => b - a)
 
   return {
     clustered: Boolean(value.clustered),
