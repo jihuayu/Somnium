@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { unwrapRing } from '@/lib/life/atlas'
 import type { PublicMapResponse } from '@/lib/life/types'
 
 import 'leaflet/dist/leaflet.css'
@@ -26,6 +27,14 @@ export default function PublicAtlas({ data, select }: {
       map.attributionControl.addAttribution('Natural Earth')
       const atlas = source.default as unknown as Parameters<typeof topo.feature>[0]
       const countries = topo.feature(atlas, atlas.objects.countries)
+      if (countries.type === 'FeatureCollection') {
+        for (const { geometry } of countries.features) {
+          if (geometry.type === 'Polygon') geometry.coordinates = geometry.coordinates.map(unwrapRing)
+          if (geometry.type === 'MultiPolygon') {
+            geometry.coordinates = geometry.coordinates.map(polygon => polygon.map(unwrapRing))
+          }
+        }
+      }
       L.geoJSON(countries, {
         style: { fillColor: '#f6f3e9', fillOpacity: 1, color: '#b8c3b7', weight: 0.7 },
         interactive: false
