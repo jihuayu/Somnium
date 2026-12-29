@@ -1,3 +1,4 @@
+import AuthorGate from '@/components/life/AuthorGate'
 import type { Metadata } from 'next'
 import ContainerServer from '@/components/ContainerServer'
 import LifeSubnav from '@/components/life/LifeSubnav'
@@ -27,7 +28,7 @@ export default async function LifeManagePage() {
           默认打开「待核对」队列；工作稿修改不会自动公开，发布与撤回均通过版本化快照事务执行。
         </p>
       </header>
-      <ManageWorkspaceClient />
+      <AuthorGate><ManageWorkspaceClient /></AuthorGate>
     </ContainerServer>
   )
 }

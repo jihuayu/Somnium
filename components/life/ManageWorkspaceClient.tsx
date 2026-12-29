@@ -3,12 +3,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { createLifeAdminClient, generateIdempotencyKey } from '@/lib/life/adminClient'
-import {
-  FIXTURE_ADMIN_INBOX,
-  FIXTURE_ADMIN_MOMENTS,
-  FIXTURE_GALLERY_ITEMS,
-  FIXTURE_IMPORT_BATCH
-} from '@/lib/life/fixtureData'
 import { applyCameraClockOffset, formatMinorCurrency } from '@/lib/life/grouping'
 import type {
   AdminGalleryItem,
@@ -42,19 +36,10 @@ export default function ManageWorkspaceClient() {
   const [activeTab, setActiveTab] = useState<ManageTab>('inbox')
   const [selectedGroup, setSelectedGroup] = useState<AdminInboxGroupKind | 'all'>('all')
 
-  const [inboxItems, setInboxItems] = useState<AdminInboxItem[]>(() =>
-    adminClient.isConfigured ? [] : FIXTURE_ADMIN_INBOX
-  )
-  const [moments, setMoments] = useState<AdminMoment[]>(() =>
-    adminClient.isConfigured ? [] : FIXTURE_ADMIN_MOMENTS
-  )
-  const [galleryItems, setGalleryItems] = useState<AdminGalleryItem[]>(() =>
-    adminClient.isConfigured ? [] : FIXTURE_GALLERY_ITEMS
-  )
-  const [importBatch, setImportBatch] = useState<AdminImportBatch | null>(() =>
-    adminClient.isConfigured ? null : FIXTURE_IMPORT_BATCH
-  )
-  const [usingFixtureFallback, setUsingFixtureFallback] = useState(!adminClient.isConfigured)
+  const [inboxItems, setInboxItems] = useState<AdminInboxItem[]>([])
+  const [moments, setMoments] = useState<AdminMoment[]>([])
+  const [galleryItems, setGalleryItems] = useState<AdminGalleryItem[]>([])
+  const [importBatch] = useState<AdminImportBatch | null>(null)
   const [statusNotice, setStatusNotice] = useState<string | null>(null)
 
   // Camera clock calibration inputs (e.g. A7M3 / GR IIIx)
@@ -81,15 +66,7 @@ export default function ManageWorkspaceClient() {
       adminClient.listGalleryCatalog().catch(() => null)
     ]).then(([inbox, list, gallery]) => {
       if (!active) return
-      if (!inbox && !list) {
-        setUsingFixtureFallback(true)
-        setInboxItems(FIXTURE_ADMIN_INBOX)
-        setMoments(FIXTURE_ADMIN_MOMENTS)
-        setGalleryItems(FIXTURE_GALLERY_ITEMS)
-        setImportBatch(FIXTURE_IMPORT_BATCH)
-        setStatusNotice('暂未连接到作者后端会话（401/网络不可达），当前展示本地演示夹具以便核对界面。')
-        return
-      }
+      if (!list || !inbox) setStatusNotice('部分作者数据加载失败，请刷新重试。')
       setInboxItems(inbox || [])
       setMoments(list || [])
       setGalleryItems(gallery || [])
@@ -113,11 +90,6 @@ export default function ManageWorkspaceClient() {
     if (inboxAmountEdits[item.id] !== undefined) patch.totalMinor = inboxAmountEdits[item.id]
     if (inboxPlaceEdits[item.id]) patch.placeId = inboxPlaceEdits[item.id]
 
-    if (usingFixtureFallback) {
-      setInboxItems(prev => prev.map(i => (i.id === item.id ? { ...i, state: 'resolved' } : i)))
-      setStatusNotice(`已在演示模式处理「${INBOX_GROUP_LABELS[item.group]}」条目（${item.itemKey}）。`)
-      return
-    }
 
     try {
       await adminClient.resolveInboxItem(
@@ -134,10 +106,6 @@ export default function ManageWorkspaceClient() {
   }
 
   async function handleImportGallery(galleryId: string) {
-    if (usingFixtureFallback) {
-      setStatusNotice(`演示模式：已登记导入 Gallery 公开作品 ${galleryId}（注意：撤回本站副本不会删除 Gallery 原作）。`)
-      return
-    }
     try {
       const res = await adminClient.importFromGallery(galleryId, generateIdempotencyKey('gallery'))
       setStatusNotice(`已导入 Gallery 作品为独立资产 ${res.assetId}。原作品仍在 Gallery 可见。`)
@@ -148,12 +116,6 @@ export default function ManageWorkspaceClient() {
 
   return (
     <div className="space-y-6">
-      {usingFixtureFallback && (
-        <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-          当前未配置或未登录 <code>NEXT_PUBLIC_ATRIUM_LIFE_ORIGIN</code>，界面使用合成夹具展示完整交互流程；接入后端作者会话后所有操作均实时提交至 Atrium。
-        </div>
-      )}
-
       {statusNotice && (
         <div
           role="status"
@@ -561,20 +523,12 @@ export default function ManageWorkspaceClient() {
         <PublishPreview
           drafts={moments}
           onRequestServerPreview={
-            usingFixtureFallback ? undefined : entities => adminClient.previewPublish(entities)
+            entities => adminClient.previewPublish(entities)
           }
           onPublish={async entities => {
-            if (usingFixtureFallback) {
-              setStatusNotice(`演示模式：已模拟提交发布 ${entities.length} 条记录。`)
-              return
-            }
             await adminClient.publishEntities(entities, generateIdempotencyKey('publish'))
           }}
           onWithdraw={async entities => {
-            if (usingFixtureFallback) {
-              setStatusNotice(`演示模式：已模拟撤回 ${entities.length} 条记录。`)
-              return
-            }
             await adminClient.withdrawEntities(entities, generateIdempotencyKey('withdraw'))
           }}
         />

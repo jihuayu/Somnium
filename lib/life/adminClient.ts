@@ -41,10 +41,10 @@ export class LifeAdminApiError extends Error {
 }
 
 export function getAtriumLifeAdminOrigin(
-  env: Record<string, string | undefined> = typeof process !== 'undefined' ? process.env : {}
+  env: Record<string, string | undefined> = { NEXT_PUBLIC_ATRIUM_LIFE_ORIGIN: process.env.NEXT_PUBLIC_ATRIUM_LIFE_ORIGIN }
 ): string {
   const configured = `${env.NEXT_PUBLIC_ATRIUM_LIFE_ORIGIN || ''}`.trim()
-  if (!configured) return ''
+  if (!configured) return 'https://atrium.jihuayu.com'
   try {
     const parsed = new URL(configured)
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return ''
@@ -131,6 +131,11 @@ export function createLifeAdminClient({
     return `${base}/admin${path}`
   }
 
+  function momentBody(input: Partial<AdminMomentWriteInput>) {
+    const { city, privateNote, ...rest } = input
+    return { ...rest, cityHint: city ?? undefined, privateNote: privateNote === null ? '' : privateNote }
+  }
+
   async function request<T>(
     path: string,
     {
@@ -148,8 +153,7 @@ export function createLifeAdminClient({
     } = {}
   ): Promise<T> {
     const headers: Record<string, string> = {
-      Accept: 'application/json',
-      'X-Requested-With': 'somnium-life-admin'
+      Accept: 'application/json'
     }
     if (body !== undefined) {
       headers['Content-Type'] = 'application/json'
@@ -226,13 +230,14 @@ export function createLifeAdminClient({
     },
 
     getMoment(id: string) {
-      return request<AdminMoment>(`/moments/${encodeURIComponent(id)}`)
+      return request<AdminMoment & { cityHint?: string }>(`/moments/${encodeURIComponent(id)}`)
+        .then(item => ({ ...item, city: item.cityHint ?? item.city }))
     },
 
     createMoment(input: AdminMomentWriteInput, idempotencyKey: string) {
       return request<AdminMoment>('/moments', {
         method: 'POST',
-        body: input,
+        body: momentBody(input),
         idempotencyKey
       })
     },
@@ -240,7 +245,7 @@ export function createLifeAdminClient({
     updateMoment(id: string, input: Partial<AdminMomentWriteInput>, version: string) {
       return request<AdminMoment>(`/moments/${encodeURIComponent(id)}`, {
         method: 'PATCH',
-        body: input,
+        body: momentBody(input),
         ifMatchVersion: version
       })
     },
@@ -302,9 +307,9 @@ export function createLifeAdminClient({
     },
 
     previewPublish(entities: Array<{ entityType: 'moment' | 'trip'; entityId: string; version: string }>) {
-      return request<AdminPublishPreview>('/preview', {
+      return request<AdminPublishPreview>('/publish/preview', {
         method: 'POST',
-        body: { entities }
+        body: { entities: entities.map(({ version, ...entity }) => ({ ...entity, expectedVersion: version })) }
       })
     },
 
@@ -314,7 +319,7 @@ export function createLifeAdminClient({
     ) {
       return request<{ published: boolean; revision: string }>('/publish', {
         method: 'POST',
-        body: { entities },
+        body: { entities: entities.map(({ version, ...entity }) => ({ ...entity, expectedVersion: version })) },
         idempotencyKey
       })
     },

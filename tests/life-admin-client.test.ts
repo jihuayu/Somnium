@@ -6,7 +6,7 @@ import {
   LifeAdminApiError
 } from '../lib/life/adminClient'
 
-test('adminClient sends credentials include, CSRF header, Idempotency-Key on create, and surfaces 409 conflict', async () => {
+test('adminClient sends credentials include, CORS-compatible headers, Idempotency-Key on create, and surfaces 409 conflict', async () => {
   const requests: Array<{ url: string; method?: string; headers: Record<string, string>; credentials?: RequestCredentials }> = []
 
   const mockFetch: typeof fetch = async (input, init) => {
@@ -15,6 +15,10 @@ test('adminClient sends credentials include, CSRF header, Idempotency-Key on cre
     requests.push({ url, method: init?.method, headers, credentials: init?.credentials })
 
     if (init?.method === 'POST' && url.endsWith('/admin/moments')) {
+      const payload = JSON.parse(String(init.body))
+      assert.equal(payload.privateNote, '')
+      assert.equal(payload.cityHint, '福州')
+      assert.equal(payload.city, undefined)
       return new Response(
         JSON.stringify({
           data: {
@@ -66,6 +70,8 @@ test('adminClient sends credentials include, CSRF header, Idempotency-Key on cre
       tz: 'Asia/Shanghai',
       timePrecision: 'day',
       body: '鱼丸',
+      privateNote: null,
+      city: '福州',
       locationPolicy: 'hidden',
       timePolicy: 'day'
     },
@@ -74,7 +80,7 @@ test('adminClient sends credentials include, CSRF header, Idempotency-Key on cre
 
   assert.equal(created.id, 'mom-created-1')
   assert.equal(requests[0].credentials, 'include')
-  assert.equal(requests[0].headers['X-Requested-With'], 'somnium-life-admin')
+  assert.equal(requests[0].headers['X-Requested-With'], undefined)
   assert.equal(requests[0].headers['Idempotency-Key'], opKey)
 
   await assert.rejects(

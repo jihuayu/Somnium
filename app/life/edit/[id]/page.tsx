@@ -1,3 +1,4 @@
+import AuthorGate from '@/components/life/AuthorGate'
 import type { Metadata } from 'next'
 import ContainerServer from '@/components/ContainerServer'
 import LifeSubnav from '@/components/life/LifeSubnav'
@@ -33,7 +34,7 @@ export default async function LifeEditPage({ params }: LifeEditPageProps) {
           修改仅影响工作稿，不会改变已公开版本；支持并发版本校验（409 冲突提示）。
         </p>
       </header>
-      <MomentEditor mode="edit" momentId={id} />
+      <AuthorGate><MomentEditor mode="edit" momentId={id} /></AuthorGate>
     </ContainerServer>
   )
 }

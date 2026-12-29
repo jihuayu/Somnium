@@ -248,7 +248,7 @@ export default function MomentEditor({ mode, momentId }: MomentEditorProps) {
         const created = await adminClient.createMoment(payload, operationId)
         clearPendingDraft(DRAFT_STORAGE_KEY)
         setServerVersion(created.version)
-        setOperationId(generateIdempotencyKey('moment'))
+        router.replace('/life/edit/' + encodeURIComponent(created.id))
         setFeedback({
           type: 'ok',
           message: `已保存为私密草稿（ID: ${created.id}，服务端版本 v${created.version}）。`
@@ -357,12 +357,6 @@ export default function MomentEditor({ mode, momentId }: MomentEditorProps) {
 
   return (
     <div className="space-y-6">
-      {!adminClient.isConfigured && (
-        <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-          未配置 <code>NEXT_PUBLIC_ATRIUM_LIFE_ORIGIN</code>：你可以先体验表单与草稿暂存，连接后端作者接口后即可持久化保存。
-        </div>
-      )}
-
       {mode === 'create' && (
         <section
           aria-label="一句话 AI 录入与小票提取"

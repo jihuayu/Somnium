@@ -1,3 +1,4 @@
+import AuthorGate from '@/components/life/AuthorGate'
 import type { Metadata } from 'next'
 import ContainerServer from '@/components/ContainerServer'
 import LifeSubnav from '@/components/life/LifeSubnav'
@@ -27,7 +28,7 @@ export default async function LifeNewPage() {
           所有新记录默认保存为私密草稿、位置隐藏、价格隐藏；仅在公开预览明确发布后才对访客可见。
         </p>
       </header>
-      <MomentEditor mode="create" />
+      <AuthorGate><MomentEditor mode="create" /></AuthorGate>
     </ContainerServer>
   )
 }
